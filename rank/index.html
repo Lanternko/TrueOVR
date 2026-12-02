@@ -727,16 +727,13 @@ tr.pct td{color:var(--muted);font-size:.78rem;padding-top:0}
 .gm.cv-on .gh{cursor:pointer}
 .cv{border-top:1px solid rgba(255,255,255,.08);background:#0E1319;padding:14px 20px 18px;font-family:"Noto Sans TC",sans-serif;color:#EEF1F5}
 .cv-none{margin:0;color:#8C97A7;font-size:14px}
-.cv-st{display:grid;grid-template-columns:1fr 48px 1fr;align-items:end;gap:10px;margin-bottom:10px}
+.cv-st{display:grid;grid-template-columns:1fr 48px 1fr;align-items:end;gap:12px;margin-bottom:10px;padding-bottom:12px;border-bottom:2px solid #222A35}
 .cv-st>i{font:500 12px "Noto Sans TC",sans-serif;color:#667183;text-align:center;font-style:normal;padding-bottom:20px}
 .cv-five{display:flex;gap:6px}.cv-five.a{justify-content:flex-end}
-.cv-av{display:flex;flex-direction:column;align-items:center;width:58px;min-width:0}
-.cv-av img{width:58px;height:44px;object-fit:cover;object-position:top;border-radius:6px 6px 0 0;background:#1A212B;display:block}
-.cv-av b{display:block;width:100%;font:italic 700 13px/1.5 "Barlow Condensed",sans-serif;text-align:center;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#A2ACBA;border-top:2px solid rgb(var(--c1))}
+.cv-av{display:flex;flex-direction:column;align-items:center;width:84px;min-width:0}
+.cv-av img{width:84px;height:62px;object-fit:cover;object-position:top;border-radius:6px 6px 0 0;background:#1A212B;display:block}
+.cv-av b{display:block;width:100%;font:italic 700 15px/1.5 "Barlow Condensed",sans-serif;text-align:center;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#A2ACBA;border-top:2px solid rgb(var(--c1))}
 .cv-five.h .cv-av b{border-top-color:rgb(var(--c2))}
-.cv-hd{display:grid;grid-template-columns:1fr 120px 1fr;gap:10px;font:italic 800 18px "Barlow Condensed",sans-serif;margin:6px 0 8px;border-bottom:2px solid #222A35;padding-bottom:5px}
-.cv-hd b:first-child{text-align:right;color:rgb(var(--c1))}.cv-hd b:last-child{color:rgb(var(--c2))}
-.cv-hd i{font:500 12px "Noto Sans TC",sans-serif;text-align:center;color:#667183;font-style:normal;align-self:center}
 .cv-cmp{display:grid;grid-template-columns:1fr 62px 1fr;gap:5px 10px;align-items:center;font-size:14px}
 .cv-cmp .l{display:flex;align-items:center;gap:8px;justify-content:flex-end}.cv-cmp .r{display:flex;align-items:center;gap:8px}
 .cv-cmp .c{text-align:center;color:#A2ACBA;white-space:nowrap}
@@ -751,10 +748,9 @@ tr.pct td{color:var(--muted);font-size:.78rem;padding-top:0}
   .sc:empty{width:0}
   .sc.pred{font-size:1.4rem}.tm .lg{width:30px;height:30px}
   .cv{padding:12px 10px 14px}
-  .cv-st{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.cv-st>i{display:none}
-  .cv-five{gap:3px}.cv-av{width:auto;flex:1}.cv-av img{width:100%;height:36px}.cv-av b{font-size:11px}
-  .cv-hd{grid-template-columns:1fr 90px 1fr}
-  .cv-cmp{grid-template-columns:1fr 46px 1fr;gap:5px 6px}.cv-cmp b{font-size:17px;min-width:28px}
+  .cv-st{grid-template-columns:minmax(0,1fr);gap:8px}.cv-st>i{display:none}.cv-five.a{justify-content:flex-start}
+  .cv-five{gap:4px}.cv-av{width:auto;flex:1}.cv-av img{width:100%;height:46px}.cv-av b{font-size:12px}
+    .cv-cmp{grid-template-columns:1fr 46px 1fr;gap:5px 6px}.cv-cmp b{font-size:17px;min-width:28px}
 }
 </style><div class="gwroot"><div class="msg" id="msg">載入中…</div>
 <div class="gww" id="gww" hidden>
@@ -2864,11 +2860,14 @@ const STEP=40;
 /* 置頂：第一隊（兩後衛、兩前鋒、一中鋒，依總評）；球隊頁換成該隊的第一隊 */
 const grp=p=>{const s=String(p.pos);return s==='C'?'C':/G$/.test(s)?'G':'F'};
 const GN={G:'後衛',F:'前鋒',C:'中鋒'};
+/* 由左到右：後衛→前鋒→中鋒，組內 PG→SG→SF→PF→C，同位置矮的在左 */
+const POS_O={G:0,F:1,C:2},POS_D={PG:0,SG:1,SF:2,PF:3,C:4},posD=p=>{const v=POS_D[String(p.pos)];return v==null?2:v};
+const posCmp=(a,b)=>POS_O[grp(a)]-POS_O[grp(b)]||posD(a)-posD(b)||(a.ht||0)-(b.ht||0)||b.ovr-a.ovr;
 function five(src){
   const need={G:2,F:2,C:1},out=[],rest=[];
   for(const p of [...src].sort((a,b)=>b.ovr-a.ovr)){const g=grp(p);if(need[g]>0){need[g]--;out.push(p)}else rest.push(p)}
   while(out.length<5&&rest.length)out.push(rest.shift());
-  const o={G:0,F:1,C:2},d={PG:0,SG:1,SF:2,PF:3,C:4},dp=p=>{const v=d[String(p.pos)];return v==null?2:v};return out.sort((a,b)=>o[grp(a)]-o[grp(b)]||dp(a)-dp(b)||b.ovr-a.ovr);
+  return out.sort(posCmp);
 }
 let leadKey=null;
 function buildLead(team){
@@ -3003,7 +3002,7 @@ function gamesInit(){
   const team=a=>{const r=ROT[a];if(!r)return null;
     const ps=r.map(x=>({x,p:byName(x.name)})).filter(o=>o.p);const w=ps.reduce((t,o)=>t+o.x.min,0);if(!w)return null;
     const av=k=>ps.reduce((t,o)=>t+o.x.min*o.p[k],0)/w;
-    const o={st:[...r].sort((a,b)=>b.min-a.min).slice(0,5)};
+    const o={st:[...r].sort((a,b)=>b.min-a.min).slice(0,5).map(x=>({x,p:byName(x.name)})).sort((a,b)=>a.p&&b.p?posCmp(a.p,b.p):0).map(o=>o.x)};
     for(const k of ['ovr','offR','defR',...AB.map(a=>a[0])])if(has(k))o[k]=av(k);
     return o};
   const shot=(x,side)=>'<span class="cv-av" title="'+E(x.name)+'"><img alt="" loading="lazy" src="https://cdn.nba.com/headshots/nba/latest/260x190/'+x.pid+'.png" onerror="this.remove()"><b>'+E(sur(x.name))+'</b></span>';
@@ -3012,7 +3011,6 @@ function gamesInit(){
     const line=(n,x,y,bar,dec)=>{const f=v=>dec?v.toFixed(1):String(Math.round(v)),fx=f(x),fy=f(y);x=+fx;y=+fy;return '<div class="l'+(x>y?' win':'')+'">'+(bar?'<div class="bar"><i style="width:'+pct(x)+'%"></i></div>':'')+'<b>'+fx+'</b></div><div class="c">'+n+'</div><div class="r'+(y>x?' win':'')+'"><b>'+fy+'</b>'+(bar?'<div class="bar"><i style="width:'+pct(y)+'%"></i></div>':'')+'</div>'};
     const head=[['ovr','總評',0,1]].concat(has('offR')?[['offR','進攻',1],['defR','防守',1]]:[]);
     return '<div class="cv"><div class="cv-st"><div class="cv-five a">'+A.st.map(shot).join('')+'</div><i>先發</i><div class="cv-five h">'+H.st.map(shot).join('')+'</div></div>'
-      +'<div class="cv-hd"><b>'+E(a)+'</b><i>不含傷兵的輪替</i><b>'+E(h)+'</b></div>'
       +'<div class="cv-cmp">'+head.map(([k,n,bar,dec])=>line(n,A[k],H[k],bar,dec)).join('')+'<div class="sepr"></div>'+AB.map(([k,n])=>line(n,A[k],H[k],1)).join('')+'</div></div>';
   }
   const info=gm=>{const a=gm.querySelector('.tm.away .nk'),h=gm.querySelector('.tm.home .nk');return a&&h?[a.textContent.trim(),h.textContent.trim()]:null};
