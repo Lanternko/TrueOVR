@@ -776,3 +776,9 @@
 - 裁決：賽中球員滾動序列模型（`e334_ovr_live.py`）由 `E-335` 15 模型切換為 **`E-344 no_old_live_epm`** 15 模型：保留 `<26` 歲成長曲線（`young_z=max(0, 26-age)/4`），完全移除 `≥26` 歲老將年齡與平方懲罰，並在原本的年齡／交互欄位改填只在訓練季擬合的加權 Ridge（`alpha=500`）本季即時 EPM 代理與成長差值（`w_cur*(cur_hat-prior)`、`blended_epm`；回退旗標 `E344_NO_OLD=0` 還原 `E-335`）。
 - 理由：使用者指示上線並要求徹底看真實場上表現而非身分證年齡。2025-26 嚴格盲測下，在 `DEC40_wE40` 口徑上取得全場最低 `GameBrier 0.20137`、最高 `NextRho 0.5055`、最高 `2K27 0.8132`（`OOS EPM*W 0.7499`、`Rim30=10`），同時解決 `2026-12-01` Curry（`#14→#12 94.3`）、KD（`#33→#30 88.2`）低估並守住 Flagg（`#21 91.5 > Zion #25 90.1`）。
 - 影響：`reports/ovr-inseason-2026-27/live/e334_ovr_live.py`、`reports/E344-player-noage-liveepm/no_old_live_epm/weights_prod/`。
+
+### R-205 上線球員 `E-347`（52 欄動態即時 EPM 張量＋四家族 20 模型）（2026-12-03）
+- 狀態：有效
+- 裁決：賽中球員滾動序列模型（`e334_ovr_live.py`）由 `E-344` 15 模型升級為 **`E-347` 52 欄四家族 20 模型**（`DecayResNet`/`DecaySwiGLU`/`DecayTCNMix`/`DecayAttnNet` × 5 seeds）：直接用訓練內擬合的三頭加權 Ridge（`O/D/net`）即時 EPM 代理隨本季上場分鐘 `w_cur=min/(min+350)` 平滑取代並淡出靜態先驗、僅留 `<26` 歲成長曲線（回退旗標 `E347_FULL52=0` 還原 `E-344`，`E344_NO_OLD=0` 還原 `E-335`）。
+- 理由：使用者指示上線並拒絕半成品。2025-26 盲測下 `DEC40_wE40` 達 `GameBrier 0.20135` 歷史新低（`OOS EPM*W 0.7504`、`NextRho 0.5053`、`2K27 0.8123`、`Rim30=10`），2026-27 本季前向 `prod26_epm` 全面勝過 `E-344`（`NextRho 0.4176→0.4239`、`Fut5Rho 0.5223→0.5303`、`GameBrier 0.20231→0.20210`）；`2026-12-01` Cooper Flagg `#21→#18 (92.4)`、Curry `#13 (94.1)`、LeBron `#33→#30 (88.4)`。
+- 影響：`reports/ovr-inseason-2026-27/live/e334_ovr_live.py`、`reports/E347-player-full-rebuild/weights_prod/`。

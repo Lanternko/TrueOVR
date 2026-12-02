@@ -3,11 +3,11 @@
 只記「目前狀態」，每次收工整份覆寫，不往下追加日期段。每條最多兩行，細節寫進 findings／experiments／rulings 或報告檔，這裡只放 ID 與路徑。UI 小改不進本檔（看 git log）。舊版全文在 `archive/`（最近一份 `handoff-2026-11-09-full.md`）。
 **多個 session 同時改本檔與工作樹**：覆寫前先重讀一次，只改自己負責的條目。
 
-- **更新**：12-02 上線 `E-344 no_old_live_epm`（`R-204`，拿掉老將年齡懲罰＋接入本季 Ridge 即時 EPM 代理，保住 `<26` 成長曲線）＋完成 `E-345` 15 項單項能力值體檢（P0: `long` / `mid` / `onBall`）；同日完成 `R-203`（`E337-4FAM` 40 權重＋`DEC_40 we40`）；11-28 E-316～E-337；11-27 E-313～E-315、R-199～R-200；更早見 git log。
+- **更新**：12-03 上線 `E-347`（`R-205`，52 欄動態即時 `O/D/net EPM`＋四家族 20 模型）；12-02 上線 `E-344`（`R-204`）、`E337-4FAM`＋`DEC_40`（`R-203`）、`E-345` 單項體檢、完成 `E-346`（維持 `E337` 球隊）；更早見 git log。
 
 ## 目前基準（線上）
-- **球隊 `E337-4FAM`（修 `long=threeValue`＋`mid` 收縮＋44 欄年齡＋賽程校準）＋球員 `E-344 no_old_live_epm` ＋ `DEC_40 we40`（`40%卡+15%T+45%E344`, `E334_WE=0.40`, `E336_N0_CAP=1`）**（12-02，R-201～R-204，未稽核）：`SetPool_age`/`Ridge_age`/`D_add_age`/`M2_age` 四家族 40 全 5 季權重（4 季 LOSO C0 `0.20867`／C2 `0.20322`；回退 `T_WEIGHTS=E333-4FAM` 或 `E315-ENS-MD`、`SCHED_CALIB=0`、`MULTI_PRIOR=0`）。球員 `e334_ovr_live.py` 用 `E-344 no_old_live_epm` 15 模型＋Ridge 即時 EPM 代理＋新版 `E337 t-swap`＋`N=0` 不上調（`GameBrier 0.20137`、`NextRho 0.5055`、`2K27 0.8132`、`EPM*W 0.7499`；回退 `E344_NO_OLD=0`、`E336_DEC25=0`、`E334_WE=0.60`、`E336_N0_CAP=0`、`E334_OVR=0`）。新秀補欄（`ROOKIE_FILL=0`）。研究契約 `memory/research_contract.md`、閉環方向 `memory/closed_directions.md`。
-- **E-345 15 項單項體檢待排程清洗**：P0 為 `long`（`YoY 0.317`，`OldCard` 尚未換 `threeValue`）、`mid`（`YoY 0.076`，Joe/Spencer/Kennard=99）、`onBall`（外線對 `D-EPM +0.371` 但內線被針對項反轉成 `-0.189`）。報告 `reports/E345-attr-audit/report.md`。
+- **球隊 `E337-4FAM`（40 權重＋賽程校準）＋球員 `E-347` 52 欄四家族 20 模型＋`DEC_40 we40`（`40%卡+15%T+45%E347`）**（12-03，R-201～R-205，未稽核）：球隊 4 季 LOSO C0 `0.20867`／C2 `0.20322`（回退 `T_WEIGHTS=E333-4FAM`、`SCHED_CALIB=0`、`MULTI_PRIOR=0`）。球員 `e334_ovr_live.py` 用 `E-347`（三頭即時 EPM 代理淡出靜態先驗＋`DecayAttnNet`、`GameBrier 0.20135`、`2K27 0.8123`；回退 `E347_FULL52=0`、`E344_NO_OLD=0`、`E336_DEC25=0`、`E334_WE=0.60`、`E336_N0_CAP=0`、`E334_OVR=0`）。新秀補欄（`ROOKIE_FILL=0`）。契約 `memory/research_contract.md`、閉環 `memory/closed_directions.md`。
+- **E-345／E-346 單項後續**：球隊維持 `E337`（`E-346` C0 `0.20876` 未勝）；若清面板 P0（`long`/`mid`/`onBall`）改往卡片主鏈與顯示層。`reports/E345-attr-audit/`、`reports/E346-clean-attrs-loso/`。
 - **RIM 加蓋帽 RG**（11-23，R-196）：有效蓋帽扣干擾，只顯示；回退 `RIM_RG=0`＝D30。
 - **card／inseason 0.3.0 / 0.2.15**（R-191、E-310）：CRT＋PNR 合併放 creation 欄，RAPM 殘差加權進 OVR；回退 `E310=0`、`CRTPNR=0`。
 - **inseason 0.2.14d／c**（R-188、R-190）：D<0 分鐘修正＋近況＋MIX×min(1,W(MPG))；回退 `NEG_MIN=0`、`GAME_ANCHOR=0`、`MIX_MIN=0`。
