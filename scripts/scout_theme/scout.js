@@ -79,27 +79,43 @@ let mode='report';try{if(localStorage.getItem('bbac.scout')==='table')mode='tabl
 let open=null,vs='',shown=40,arr=[];
 const STEP=40;
 
-/* 頭條 */
-(function(){
-  const p=[...P].sort((a,b)=>b.ovr-a.ovr)[0],r=RL[p.name]||{},tg=tags(p),nm=p.name.split(' '),first=nm.length>1?nm[0]:'',rest=nm.length>1?nm.slice(1).join(' '):p.name;
+/* 置頂：第一隊（兩後衛、兩前鋒、一中鋒，依總評）；球隊頁換成該隊的第一隊 */
+const grp=p=>{const s=String(p.pos);return s==='C'?'C':/G$/.test(s)?'G':'F'};
+const GN={G:'後衛',F:'前鋒',C:'中鋒'};
+function five(src){
+  const need={G:2,F:2,C:1},out=[],rest=[];
+  for(const p of [...src].sort((a,b)=>b.ovr-a.ovr)){const g=grp(p);if(need[g]>0){need[g]--;out.push(p)}else rest.push(p)}
+  while(out.length<5&&rest.length)out.push(rest.shift());
+  const o={G:0,F:1,C:2};return out.sort((a,b)=>o[grp(a)]-o[grp(b)]||b.ovr-a.ovr);
+}
+let leadKey=null;
+function buildLead(team){
+  if(leadKey===team)return;leadKey=team;
+  const all=team==='ALL'?P:P.filter(p=>tm(p)===team);
+  let src=all.filter(p=>p.gp>=5&&p.min>=12);if(src.length<5)src=all;
+  if(!src.length){lead.innerHTML='';return}
+  const fv=five(src),avg=fv.reduce((s,p)=>s+p.ovr,0)/fv.length;
   const season=(document.querySelector('.mbrand small')||{}).textContent||'';
   const mv=(a,f)=>a.map(x=>'<button type="button" class="sc-mv" data-go="'+E(x.name)+'"><b>'+E(x.name)+'</b>'+f(x)+'</button>').join('');
   const big=k=>x=>'<span class="sc-delta">'+Math.round(x[k])+'</span>';
   let side='';
   if(hasD){
-    const q=P.filter(x=>x.gp>=5&&x.min>=15),ups=[...q].sort((a,b)=>b.dovr-a.dovr).slice(0,3),dns=[...q].sort((a,b)=>a.dovr-b.dovr).slice(0,3);
+    let q=all.filter(x=>x.gp>=5&&x.min>=15);if(q.length<6)q=all.filter(x=>x.gp>=1);
+    const ups=[...q].sort((a,b)=>b.dovr-a.dovr).slice(0,3),dns=[...q].sort((a,b)=>a.dovr-b.dovr).filter(x=>!ups.includes(x)).slice(0,3);
     side='<div><h3>比季前進步最多</h3>'+mv(ups,x=>delta(x.dovr))+'</div><div><h3>比季前退步最多</h3>'+mv(dns,x=>delta(x.dovr))+'</div>';
   }else if(has('offR')&&has('defR')){
-    side='<div><h3>進攻最強</h3>'+mv([...P].sort((a,b)=>b.offR-a.offR).slice(0,3),big('offR'))+'</div><div><h3>防守最強</h3>'+mv([...P].sort((a,b)=>b.defR-a.defR).slice(0,3),big('defR'))+'</div>';
+    side='<div><h3>進攻最強</h3>'+mv([...all].sort((a,b)=>b.offR-a.offR).slice(0,3),big('offR'))+'</div><div><h3>防守最強</h3>'+mv([...all].sort((a,b)=>b.defR-a.defR).slice(0,3),big('defR'))+'</div>';
   }
-  const verdict=(tg.length?tg.join('、')+(tg.length>1?'都是':'是')+'聯盟頂級':'總評全聯盟第一')+(hasD&&Math.abs(p.dovr)>=.5?'，比季前評價'+(p.dovr>0?'再高 ':'低 ')+Math.abs(p.dovr).toFixed(1):'')+'。';
-  lead.innerHTML='<button type="button" class="sc-top1" data-go="'+E(p.name)+'" style="--tc:'+tc(p)+'"><span class="sc-photo">'+face(p)+'</span>'
-    +'<span><span class="sc-kick">'+E(season)+' 榜首</span><h2>'+(first?'<small>'+E(first)+'</small>':'')+E(rest)+'</h2>'
-    +'<span class="sc-meta">'+E(p.team)+' · '+E(p.pos)+' · '+feet(p.ht)+(typeof r.pts==='number'?' · 場均 '+f1(r.pts)+' 分 '+f1(r.reb)+' 籃板 '+f1(r.ast)+' 助攻':'')+'</span>'
-    +'<p class="sc-verdict">'+verdict+'</p>'
-    +'<span class="sc-bigrow"><span class="sc-bigovr '+tier(p.ovr)+'"><i>總評</i>'+p.ovr.toFixed(1)+'</span><span class="sc-bigeq">'+eq(p)+'</span></span></span></button>'
+  const cardH=p=>{const nm=p.name.split(' '),first=nm.length>1?nm[0]:'',last=nm.length>1?nm.slice(1).join(' '):p.name,o=p.ovr.toFixed(1).split('.');
+    return '<button type="button" class="sc-ft" data-go="'+E(p.name)+'" style="--tc:'+tc(p)+'">'
+      +'<span class="sc-ftph"><span class="sc-ftpos">'+GN[grp(p)]+'</span><span class="sc-ftini">'+ini(p)+'</span>'+face(p)+'</span>'
+      +'<span class="sc-ftnm'+(last.length>11?' lg':'')+'">'+(first?'<small>'+E(first)+'</small>':'')+E(last)+'</span>'
+      +'<span class="sc-ftft"><span class="sc-ftmeta">'+E(tm(p))+' · '+E(p.pos)+'</span><span class="sc-ftov '+tier(p.ovr)+'">'+o[0]+'<small>.'+o[1]+'</small></span></span></button>'};
+  lead.innerHTML='<div class="sc-ftwrap"><div class="sc-fthd"><span class="sc-kick">'+E(season)+' '+(team==='ALL'?'聯盟':E(team)+' ')+'第一隊</span>'
+    +'<span class="sc-ftavg">平均總評 <b class="'+tier(avg)+'">'+avg.toFixed(1)+'</b></span></div>'
+    +'<div class="sc-ftrow">'+fv.map(cardH).join('')+'</div></div>'
     +(side?'<aside class="sc-side">'+side+'</aside>':'');
-})();
+}
 
 function row(p,i){
   const r=RL[p.name]||{},o=p.ovr.toFixed(1).split('.'),fo=AB.some(a=>a[0]===st.sort)?st.sort:null,on=open===p.name;
@@ -145,7 +161,8 @@ function draw(){
   document.body.classList.toggle('sc-on',mode==='report');
   bar.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===mode)));
   bar.querySelectorAll('[data-sty]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sty===st.sort&&!st.asc)));
-  lead.hidden=!(st.team==='ALL'&&!st.rk&&st.pos==='ALL'&&!String(st.q||'').trim());
+  lead.hidden=!(!st.rk&&st.pos==='ALL'&&!String(st.q||'').trim());
+  if(!lead.hidden)buildLead(st.team||'ALL');
   if(mode!=='report')return;
   arr=list();
   const oi=open?arr.findIndex(p=>p.name===open):-1;
@@ -175,7 +192,7 @@ function setOpen(n,scroll){
 }
 function go(n){
   if(mode!=='report'){mode='report';try{localStorage.setItem('bbac.scout',mode)}catch(e){}}
-  st.pos='ALL';st.team='ALL';st.rk=false;st.q='';st.sort='ovr';st.asc=false;st.page=0;st.extra=0;
+  st.pos='ALL';st.rk=false;if(st.team!=='ALL'&&!P.some(p=>p.name===n&&tm(p)===st.team))st.team='ALL';st.q='';st.sort='ovr';st.asc=false;st.page=0;st.extra=0;
   const q=document.getElementById('q');if(q)q.value='';
   open=n;render();
   while(shown<arr.length&&!arr.slice(0,shown).some(p=>p.name===n))grow();
