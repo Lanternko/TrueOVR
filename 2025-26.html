@@ -1987,7 +1987,7 @@ const delta=(d,fo)=>{const c=d>=.5?'up':d<=-.5?'down':'flat';return '<span class
 const face=p=>{const r=RL[p.name];return r&&r.id?'<img alt="" loading="lazy" decoding="async" src="https://cdn.nba.com/headshots/nba/latest/260x190/'+r.id+'.png" onerror="this.remove()">':''};
 const ini=p=>{const a=p.name.split(' ');return E((a[0][0]+(a.length>1?a[a.length-1][0]:'')).toUpperCase())};
 /* 傷兵與戰績：讀球隊頁同一份 teams-data.json（只有本季頁才用） */
-let INJ={},REC={};
+let INJ={},REC={},ROT={};
 const injI=p=>{const r=RL[p.name],x=r&&INJ[r.id];if(!x)return '';
   const t=(x.status==='Out'?'傷停':'每日觀察')+(x.injury?'：'+x.injury:'')+(x.returnDate?'，預計 '+x.returnDate.slice(5).replace('-','/')+' 回歸':'');
   return '<i class="sc-inj'+(x.status==='Out'?'':' dtd')+'" title="'+E(t)+'" aria-label="'+E(t)+'"></i>'};
@@ -2169,12 +2169,50 @@ listEl.addEventListener('change',e=>{if(!e.target.classList.contains('sc-sel'))r
 const base=window.render;
 window.render=function(){const r=base.apply(this,arguments);try{draw()}catch(e){console.error(e)}return r};
 draw();
+/* 賽程：還沒開打的場次點開看兩隊比較。只算目前能上場的輪替（排除傷兵），各項依預估上場分鐘加權平均；先發＝分鐘最多的五人 */
+function gamesInit(){
+  const host=document.getElementById('gamesHost'),root=host&&host.shadowRoot,gl=root&&root.querySelector('#gl');
+  if(!gl||gl.dataset.sc)return;gl.dataset.sc='1';
+  const opened=new Set();
+  const team=a=>{const r=ROT[a];if(!r)return null;
+    const ps=r.map(x=>({x,p:byName(x.name)})).filter(o=>o.p);const w=ps.reduce((t,o)=>t+o.x.min,0);if(!w)return null;
+    const av=k=>ps.reduce((t,o)=>t+o.x.min*o.p[k],0)/w;
+    const o={st:[...r].sort((a,b)=>b.min-a.min).slice(0,5)};
+    for(const k of ['ovr','offR','defR',...AB.map(a=>a[0])])if(has(k))o[k]=av(k);
+    return o};
+  const shot=(x,side)=>'<span class="cv-av" title="'+E(x.name)+'"><img alt="" loading="lazy" src="https://cdn.nba.com/headshots/nba/latest/260x190/'+x.pid+'.png" onerror="this.remove()"><b>'+E(x.name.split(' ').pop())+'</b></span>';
+  function panel(a,h){
+    const A=team(a),H=team(h);if(!A||!H)return '<div class="cv"><p class="cv-none">這兩隊的輪替資料還沒算好。</p></div>';
+    const line=(n,x,y,bar,dec)=>{const f=v=>dec?v.toFixed(1):String(Math.round(v)),fx=f(x),fy=f(y);x=+fx;y=+fy;return '<div class="l'+(x>y?' win':'')+'">'+(bar?'<div class="bar"><i style="width:'+pct(x)+'%"></i></div>':'')+'<b>'+fx+'</b></div><div class="c">'+n+'</div><div class="r'+(y>x?' win':'')+'"><b>'+fy+'</b>'+(bar?'<div class="bar"><i style="width:'+pct(y)+'%"></i></div>':'')+'</div>'};
+    const head=[['ovr','總評',0,1]].concat(has('offR')?[['offR','進攻',1],['defR','防守',1]]:[]);
+    return '<div class="cv"><div class="cv-st"><div class="cv-five a">'+A.st.map(shot).join('')+'</div><i>先發</i><div class="cv-five h">'+H.st.map(shot).join('')+'</div></div>'
+      +'<div class="cv-hd"><b>'+E(a)+'</b><i>不含傷兵的輪替</i><b>'+E(h)+'</b></div>'
+      +'<div class="cv-cmp">'+head.map(([k,n,bar,dec])=>line(n,A[k],H[k],bar,dec)).join('')+'<div class="sepr"></div>'+AB.map(([k,n])=>line(n,A[k],H[k],1)).join('')+'</div></div>';
+  }
+  const info=gm=>{const a=gm.querySelector('.tm.away .nk'),h=gm.querySelector('.tm.home .nk');return a&&h?[a.textContent.trim(),h.textContent.trim()]:null};
+  const sched=gm=>!gm.querySelector('.sc')||[...gm.querySelectorAll('.sc')].every(x=>!x.textContent.trim());
+  function paint(){
+    gl.querySelectorAll('.gm').forEach(gm=>{
+      if(!sched(gm))return;
+      gm.classList.add('cv-on');
+      const on=opened.has(gm.dataset.id),cur=gm.querySelector(':scope>.cv'),gh=gm.querySelector('.gh');
+      gm.classList.toggle('open',on);if(gh)gh.setAttribute('aria-expanded',String(on));
+      if(on&&!cur){const t=info(gm);if(t)gm.insertAdjacentHTML('beforeend',panel(t[0],t[1]))}
+      if(!on&&cur)cur.remove();
+    });
+  }
+  gl.addEventListener('click',e=>{const h=e.target.closest('.gh');if(!h)return;const gm=h.closest('.gm');if(!gm||!sched(gm))return;
+    const id=gm.dataset.id;opened.has(id)?opened.delete(id):opened.add(id);paint()});
+  new MutationObserver(paint).observe(gl,{childList:true});
+  paint();
+}
+
 (function(){
   const season=((document.querySelector('.mbrand small')||{}).textContent||'').trim();
   fetch('/teams-data.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{
     if(!d||!d.teams||(season&&d.season&&d.season!==season))return;
-    for(const t of Object.values(d.teams)){REC[t.abbr]=[t.W,t.L];for(const x of t.injured||[])if(x.status==='Out'||x.status==='Day-To-Day')INJ[x.playerId]=x;}
-    leadKey=null;draw();
+    for(const t of Object.values(d.teams)){REC[t.abbr]=[t.W,t.L];if(t.today&&Array.isArray(t.today.rotation))ROT[t.abbr]=t.today.rotation;for(const x of t.injured||[])if(x.status==='Out'||x.status==='Day-To-Day')INJ[x.playerId]=x;}
+    leadKey=null;draw();gamesInit();
   }).catch(()=>{});
 })();
 if(mode==='table'){try{if(typeof lockCols==='function')lockCols();if(typeof fitTable==='function')fitTable()}catch(_){}}
