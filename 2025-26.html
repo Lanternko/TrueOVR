@@ -1698,7 +1698,7 @@ const sc=()=>mast.classList.toggle('scrolled',scrollY>4);addEventListener('scrol
   --s-paper:#090C11; --s-card:#10151C; --s-card2:#151B24; --s-ink:#EEF1F5; --s-ink2:#A2ACBA; --s-ink3:#667183;
   --s-line:#222A35; --s-line2:#1A212B; --s-hi:#FF6A2B; --s-mid:#C3CBD6; --s-lo:#3A4452;
   --s-up:#38D07F; --s-down:#FF4D5E; --s-vs:#3FA7FF;
-  --t6:#C9A2FF; --t4:#F2C94C; --t3:#D4DAE3; --t2:#D0915F; --t1:#7F8896;
+  --t6:#C9A2FF; --t4:#F2C94C; --t3:#5CB8FF; --t2:#E9EDF2; --t1:#7F8896;
   --s-num:"Barlow Condensed","Noto Sans TC",sans-serif;
   color-scheme:dark;
 }
@@ -1734,6 +1734,22 @@ body.sc-on .wrap{max-width:1212px}
 
 /* 評分分級色（和完整表格的徽章同一套門檻）*/
 .t6{--tier:var(--t6)}.t4{--tier:var(--t4)}.t3{--tier:var(--t3)}.t2{--tier:var(--t2)}.t1{--tier:var(--t1)}
+
+/* 完整表格的總評徽章也改成同一套：100+ 紫、90+ 金、80+ 藍、70+ 白、以下灰 */
+.ob.t5{--oc:#d2a8ff;--of:linear-gradient(135deg,#f0e0ff 0%,#b47aff 35%,#5a1fb8 70%,#e0c4ff 100%);box-shadow:0 0 10px rgba(170,100,255,.6);
+  background:linear-gradient(135deg,#f3e6ff,#c896ff 45%,#a466ff);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.ob.t3{--oc:#5CB8FF;--of:linear-gradient(135deg,#bfe4ff 0%,#3a9be8 38%,#14508a 70%,#8fd0ff 100%)}
+.ob.t2{--oc:#E9EDF2;--of:linear-gradient(135deg,#ffffff 0%,#c9d0da 38%,#7a828f 70%,#eef1f5 100%)}
+
+/* 傷兵標記：紅底白十字；每日觀察是白底紅十字 */
+.sc-inj{position:absolute;right:-2px;top:-2px;z-index:2;width:16px;height:16px;border-radius:3px;background:#E5293A;box-shadow:0 0 0 2px var(--s-card)}
+.sc-inj::before,.sc-inj::after{content:"";position:absolute;left:50%;top:50%;background:#fff;transform:translate(-50%,-50%)}
+.sc-inj::before{width:10px;height:3px}.sc-inj::after{width:3px;height:10px}
+.sc-inj.dtd{background:#fff}.sc-inj.dtd::before,.sc-inj.dtd::after{background:#E5293A}
+.sc-ftph .sc-inj{right:8px;top:8px;width:22px;height:22px;box-shadow:none}
+.sc-ftph .sc-inj::before{width:14px;height:4px}.sc-ftph .sc-inj::after{width:4px;height:14px}
+.sc-ftrec{font:italic 700 15px/1 var(--s-num);color:var(--s-ink2);letter-spacing:.04em;margin-left:12px;white-space:nowrap}
+.sc-ftrec b{font-size:24px;color:var(--s-ink);margin:0 3px 0 2px;vertical-align:-2px}
 
 /* 置頂：第一隊五張卡（選中時像主機選單：放大＋白框） */
 #scLead{display:grid;grid-template-columns:minmax(0,1fr) 280px;background:var(--s-card);border:1px solid var(--s-line)}
@@ -1791,7 +1807,8 @@ body:not(.sc-on) .sc-chips{visibility:hidden}
 .sc-head:hover .sc-nm b{color:var(--s-hi)}
 .sc-rk{font:italic 800 26px var(--s-num);color:var(--s-ink3);text-align:center;white-space:nowrap}
 .sc-row.t3 .sc-rk{color:var(--s-ink)}
-.sc-av{width:52px;height:52px;border-radius:50%;background:var(--s-line2);overflow:hidden;border:2px solid var(--tc);display:flex;align-items:center;justify-content:center;font-family:var(--s-num);font-weight:700;color:var(--s-ink3);position:relative}
+.sc-av{width:52px;height:52px;border-radius:50%;background:var(--s-line2);border:2px solid var(--tc);display:flex;align-items:center;justify-content:center;font-family:var(--s-num);font-weight:700;color:var(--s-ink3);position:relative}
+.sc-avc{position:absolute;inset:0;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center}
 .sc-av img{position:absolute;width:74px;max-width:none;left:-13px;top:1px}
 .sc-nm{min-width:0}
 .sc-nm b{display:block;font:italic 700 24px/1.1 var(--s-num);text-transform:uppercase;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1969,6 +1986,11 @@ const tier=v=>{const r=Math.round(v);return 't'+(r>=100?6:r>=90?4:r>=80?3:r>=70?
 const delta=(d,fo)=>{const c=d>=.5?'up':d<=-.5?'down':'flat';return '<span class="sc-delta sc-'+c+(fo?' fo':'')+'">'+(c==='up'?'▲':c==='down'?'▼':'–')+' '+Math.abs(d).toFixed(1)+'</span>'};
 const face=p=>{const r=RL[p.name];return r&&r.id?'<img alt="" loading="lazy" decoding="async" src="https://cdn.nba.com/headshots/nba/latest/260x190/'+r.id+'.png" onerror="this.remove()">':''};
 const ini=p=>{const a=p.name.split(' ');return E((a[0][0]+(a.length>1?a[a.length-1][0]:'')).toUpperCase())};
+/* 傷兵與戰績：讀球隊頁同一份 teams-data.json（只有本季頁才用） */
+let INJ={},REC={};
+const injI=p=>{const r=RL[p.name],x=r&&INJ[r.id];if(!x)return '';
+  const t=(x.status==='Out'?'傷停':'每日觀察')+(x.injury?'：'+x.injury:'')+(x.returnDate?'，預計 '+x.returnDate.slice(5).replace('-','/')+' 回歸':'');
+  return '<i class="sc-inj'+(x.status==='Out'?'':' dtd')+'" title="'+E(t)+'" aria-label="'+E(t)+'"></i>'};
 const g5=p=>{const r=RL[p.name];return (r&&Array.isArray(r.g5))?r.g5:[]};
 function spark(p){
   const w=96,h=24,g=g5(p).map(x=>x[17]).filter(v=>typeof v==='number').reverse();
@@ -2025,7 +2047,7 @@ function five(src){
 let leadKey=null;
 function buildLead(team){
   if(leadKey===team)return;leadKey=team;
-  const all=team==='ALL'?P:P.filter(p=>tm(p)===team);
+  const all=team==='ALL'?P:team==='ROOKIE'?P.filter(p=>RK.has(p.name)):P.filter(p=>tm(p)===team);
   let src=all.filter(p=>p.gp>=5&&p.min>=12);if(src.length<5)src=all;
   if(!src.length){lead.innerHTML='';return}
   const fv=five(src),avg=fv.reduce((s,p)=>s+p.ovr,0)/fv.length;
@@ -2042,10 +2064,11 @@ function buildLead(team){
   }
   const cardH=p=>{const nm=p.name.split(' '),first=nm.length>1?nm[0]:'',last=nm.length>1?nm.slice(1).join(' '):p.name,o=p.ovr.toFixed(1).split('.');
     return '<button type="button" class="sc-ft" data-go="'+E(p.name)+'" style="--tc:'+tc(p)+'">'
-      +'<span class="sc-ftph"><span class="sc-ftpos">'+GN[grp(p)]+'</span><span class="sc-ftini">'+ini(p)+'</span>'+face(p)+'</span>'
+      +'<span class="sc-ftph"><span class="sc-ftpos">'+GN[grp(p)]+'</span>'+injI(p)+'<span class="sc-ftini">'+ini(p)+'</span>'+face(p)+'</span>'
       +'<span class="sc-ftnm'+(last.length>11?' lg':'')+'">'+(first?'<small>'+E(first)+'</small>':'')+E(last)+'</span>'
       +'<span class="sc-ftft"><span class="sc-ftmeta">'+E(tm(p))+' · '+E(p.pos)+'</span><span class="sc-ftov '+tier(p.ovr)+'">'+o[0]+'<small>.'+o[1]+'</small></span></span></button>'};
-  lead.innerHTML='<div class="sc-ftwrap"><div class="sc-fthd"><span class="sc-kick">'+E(season)+' '+(team==='ALL'?'聯盟':E(team)+' ')+'第一隊</span>'
+  lead.innerHTML='<div class="sc-ftwrap"><div class="sc-fthd"><span><span class="sc-kick">'+E(season)+' '+(team==='ALL'?'聯盟':team==='ROOKIE'?'新秀':E(team)+' ')+'第一隊</span>'
+    +(REC[team]?'<span class="sc-ftrec"><b>'+REC[team][0]+'</b>勝<b>'+REC[team][1]+'</b>敗</span>':'')+'</span>'
     +'<span class="sc-ftavg">平均總評 <b class="'+tier(avg)+'">'+avg.toFixed(1)+'</b></span></div>'
     +'<div class="sc-ftrow">'+fv.map(cardH).join('')+'</div></div>'
     +(side?'<aside class="sc-side">'+side+'</aside>':'');
@@ -2058,7 +2081,7 @@ function row(p,i){
   return '<article class="sc-row'+(i<3&&!st.asc?' t3':'')+(on?' open':'')+'" style="--tc:'+tc(p)+'" data-n="'+E(p.name)+'">'
     +'<button type="button" class="sc-head" aria-expanded="'+on+'">'
     +'<span class="sc-rk">'+(i+1)+'</span>'
-    +'<span class="sc-av">'+ini(p)+face(p)+'</span>'
+    +'<span class="sc-av"><span class="sc-avc">'+ini(p)+face(p)+'</span>'+injI(p)+'</span>'
     +'<span class="sc-nm"><b>'+E(p.name)+'</b><span>'+E(p.team)+' · '+E(p.pos)+tg+'</span></span>'
     +'<span class="sc-st">'+s3(r.pts,'得分')+s3(r.reb,'籃板')+s3(r.ast,'助攻')+'</span>'
     +'<span class="sc-ov '+tier(p.ovr)+'">'+o[0]+'<small>.'+o[1]+'</small></span>'
@@ -2095,8 +2118,8 @@ function draw(){
   document.body.classList.toggle('sc-on',mode==='report');
   bar.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===mode)));
   bar.querySelectorAll('[data-sty]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sty===st.sort&&!st.asc)));
-  lead.hidden=!(!st.rk&&st.pos==='ALL'&&!String(st.q||'').trim());
-  if(!lead.hidden)buildLead(st.team||'ALL');
+  lead.hidden=!(st.pos==='ALL'&&!String(st.q||'').trim());
+  if(!lead.hidden)buildLead(st.rk?'ROOKIE':(st.team||'ALL'));
   if(mode!=='report')return;
   arr=list();
   const oi=open?arr.findIndex(p=>p.name===open):-1;
@@ -2126,7 +2149,7 @@ function setOpen(n,scroll){
 }
 function go(n){
   if(mode!=='report'){mode='report';try{localStorage.setItem('bbac.scout',mode)}catch(e){}}
-  st.pos='ALL';st.rk=false;if(st.team!=='ALL'&&!P.some(p=>p.name===n&&tm(p)===st.team))st.team='ALL';st.q='';st.sort='ovr';st.asc=false;st.page=0;st.extra=0;
+  st.pos='ALL';if(st.rk&&!RK.has(n))st.rk=false;if(st.team!=='ALL'&&!P.some(p=>p.name===n&&tm(p)===st.team))st.team='ALL';st.q='';st.sort='ovr';st.asc=false;st.page=0;st.extra=0;
   const q=document.getElementById('q');if(q)q.value='';
   open=n;render();
   while(shown<arr.length&&!arr.slice(0,shown).some(p=>p.name===n))grow();
@@ -2146,6 +2169,14 @@ listEl.addEventListener('change',e=>{if(!e.target.classList.contains('sc-sel'))r
 const base=window.render;
 window.render=function(){const r=base.apply(this,arguments);try{draw()}catch(e){console.error(e)}return r};
 draw();
+(function(){
+  const season=((document.querySelector('.mbrand small')||{}).textContent||'').trim();
+  fetch('/teams-data.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{
+    if(!d||!d.teams||(season&&d.season&&d.season!==season))return;
+    for(const t of Object.values(d.teams)){REC[t.abbr]=[t.W,t.L];for(const x of t.injured||[])if(x.status==='Out'||x.status==='Day-To-Day')INJ[x.playerId]=x;}
+    leadKey=null;draw();
+  }).catch(()=>{});
+})();
 if(mode==='table'){try{if(typeof lockCols==='function')lockCols();if(typeof fitTable==='function')fitTable()}catch(_){}}
 })();
 </script>
