@@ -2809,6 +2809,7 @@ const tags=p=>AB.map(([k,n])=>[n,p[k]-L[k].p90]).filter(x=>x[1]>=0).sort((a,b)=>
 const tier=v=>{const r=Math.round(v);return 't'+(r>=100?6:r>=90?4:r>=80?3:r>=70?2:1)};
 const delta=(d,fo)=>{const c=d>=.5?'up':d<=-.5?'down':'flat';return '<span class="sc-delta sc-'+c+(fo?' fo':'')+'">'+(c==='up'?'▲':c==='down'?'▼':'–')+' '+Math.abs(d).toFixed(1)+'</span>'};
 const face=p=>{const r=RL[p.name];return r&&r.id?'<img alt="" loading="lazy" decoding="async" src="https://cdn.nba.com/headshots/nba/latest/260x190/'+r.id+'.png" onerror="this.remove()">':''};
+const sur=n=>{const a=n.split(' ');while(a.length>1&&/^(jr|sr|ii|iii|iv|v)\.?$/i.test(a[a.length-1]))a.pop();return a[a.length-1]};
 const ini=p=>{const a=p.name.split(' ');return E((a[0][0]+(a.length>1?a[a.length-1][0]:'')).toUpperCase())};
 /* 傷兵與戰績：讀球隊頁同一份 teams-data.json（只有本季頁才用） */
 let INJ={},REC={},ROT={};
@@ -2933,7 +2934,7 @@ function body(p){
     +g.map(x=>'<tr><td>'+E(x[0])+'</td><td>'+E(x[1])+'</td><td class="'+(x[2]==='W'?'sc-up':'sc-down')+'">'+(x[2]==='W'?'勝':'敗')+'</td><td>'+E(x[3])+'</td><td>'+E(x[4])+'</td><td>'+E(x[5])+'</td><td>'+E(x[6])+'</td>'+(typeof x[17]==='number'?'<td class="gs">'+x[17].toFixed(1)+'</td>':'')+'</tr>').join('')+'</table>'
     :'<p class="sc-none">沒有近期出賽紀錄</p>';
   const c3='<div><h4>場均'+(r.gp?'<b>'+r.gp+' 場</b>':'')+'</h4>'
-    +(v?'<div class="sc-stats two">'+st4(r,'<em class="me">'+E(p.name.split(' ').pop())+'</em>')+st4(rv,'<em class="ot">'+E(v.name.split(' ').pop())+'</em>')+'</div>':'<div class="sc-stats">'+st4(r)+'</div>')
+    +(v?'<div class="sc-stats two">'+st4(r,'<em class="me">'+E(sur(p.name))+'</em>')+st4(rv,'<em class="ot">'+E(sur(v.name))+'</em>')+'</div>':'<div class="sc-stats">'+st4(r)+'</div>')
     +'<h4>近 '+(g.length||5)+' 場</h4>'+games+'</div>';
   return c1+c2+c3;
 }
@@ -3004,7 +3005,7 @@ function gamesInit(){
     const o={st:[...r].sort((a,b)=>b.min-a.min).slice(0,5)};
     for(const k of ['ovr','offR','defR',...AB.map(a=>a[0])])if(has(k))o[k]=av(k);
     return o};
-  const shot=(x,side)=>'<span class="cv-av" title="'+E(x.name)+'"><img alt="" loading="lazy" src="https://cdn.nba.com/headshots/nba/latest/260x190/'+x.pid+'.png" onerror="this.remove()"><b>'+E(x.name.split(' ').pop())+'</b></span>';
+  const shot=(x,side)=>'<span class="cv-av" title="'+E(x.name)+'"><img alt="" loading="lazy" src="https://cdn.nba.com/headshots/nba/latest/260x190/'+x.pid+'.png" onerror="this.remove()"><b>'+E(sur(x.name))+'</b></span>';
   function panel(a,h){
     const A=team(a),H=team(h);if(!A||!H)return '<div class="cv"><p class="cv-none">這兩隊的輪替資料還沒算好。</p></div>';
     const line=(n,x,y,bar,dec)=>{const f=v=>dec?v.toFixed(1):String(Math.round(v)),fx=f(x),fy=f(y);x=+fx;y=+fy;return '<div class="l'+(x>y?' win':'')+'">'+(bar?'<div class="bar"><i style="width:'+pct(x)+'%"></i></div>':'')+'<b>'+fx+'</b></div><div class="c">'+n+'</div><div class="r'+(y>x?' win':'')+'"><b>'+fy+'</b>'+(bar?'<div class="bar"><i style="width:'+pct(y)+'%"></i></div>':'')+'</div>'};
