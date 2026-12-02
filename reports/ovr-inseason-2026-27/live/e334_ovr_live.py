@@ -109,7 +109,32 @@ def _gmsc(r):
     return pts + 0.4 * fgm - 0.7 * fga - 0.4 * (fta - ftm) + 0.7 * orb + 0.3 * drb + stl + 0.7 * ast + 0.7 * blk - 0.4 * pf - tov
 
 
-def apply(merged: list[dict], r1, data26_dir: Path, cutoff: str | None = None) -> dict | None:
+def _load_causal_tswap(out_dir: Path | None, cutoff: str | None) -> dict[int, float]:
+    """嚴格因果載入 t-swap.json（優先 out_dir，否則取 <= cutoff 最新日期），回傳 {pid: ownPts100 - oppPts100}。"""
+    cand: Path | None = None
+    if out_dir is not None and (out_dir / 't-swap.json').exists():
+        cand = out_dir / 't-swap.json'
+    else:
+        live_root = ROOT / 'reports/ovr-inseason-2026-27/live'
+        if live_root.is_dir():
+            days = sorted(
+                d.name for d in live_root.iterdir()
+                if d.is_dir() and len(d.name) == 10 and d.name[4] == '-'
+                and (cutoff is None or d.name <= cutoff) and (d / 't-swap.json').exists()
+            )
+            if days:
+                cand = live_root / days[-1] / 't-swap.json'
+    if cand is None:
+        return {}
+    try:
+        ts = json.loads(cand.read_text(encoding='utf-8'))
+        own = ts.get('ownPts100') or {}; opp = ts.get('oppPts100') or {}
+        return {int(p): float(own[p]) - float(opp[p]) for p in own if p in opp}
+    except Exception:
+        return {}
+
+
+def apply(merged: list[dict], r1, data26_dir: Path, cutoff: str | None = None, out_dir: Path | None = None) -> dict | None:
     """原地更新 merged 中每位 N>0 球員的 _ovr / ovr / dOVR / e334Bonus。回傳明細 dict 供記錄。"""
     if os.environ.get('E334_OVR', '1') == '0':
         return None
@@ -268,17 +293,27 @@ def apply(merged: list[dict], r1, data26_dir: Path, cutoff: str | None = None) -
 
     z_g = np.mean(fam_g, axis=0)
     z_e = np.mean(fam_e, axis=0)
-    # Fix 2 (E-335): wE60 (0.40*GmSc + 0.60*EPM) 兼顧進攻產量與真實影響力（盲測 GameBrier 0.20055 / NextRho 0.5219）
-    w_epm = float(os.environ.get('E334_WE', '0.60'))
+    # Fix 2 (E-335/E-336 DEC_40 we40): 0.60*GmSc + 0.40*EPM（盲測 4 關全過：EPM*W 0.7514 / GameBrier 0.20141 / 2K27 0.8129；回退 E334_WE=0.60）
+    w_epm = float(os.environ.get('E334_WE', '0.40'))
     z_e334 = (1.0 - w_epm) * z_g + w_epm * z_e
 
-    # Scale-match z_e334 to current active pool OVR distribution
+    # Scale-match z_e334 and causal T-swap net to current active pool OVR distribution
     cur_ovrs = np.array([float(r['_ovr']) for r in active_rows], dtype=np.float64)
     ovr_mu = float(cur_ovrs.mean())
     ovr_sd = float(cur_ovrs.std() + 1e-6)
     e_mu = float(z_e334.mean())
     e_sd = float(z_e334.std() + 1e-6)
     e334_ovr = ovr_mu + (z_e334 - e_mu) / e_sd * ovr_sd
+
+    use_dec25 = (os.environ.get('E336_DEC25', '1') != '0')
+    cap_n0 = (os.environ.get('E336_N0_CAP', '1') != '0')
+    t_net = _load_causal_tswap(out_dir, cutoff) if use_dec25 else {}
+    t_ovrs: dict[int, float] = {}
+    if t_net:
+        t_vals = [t_net[int(r['playerId'])] for r in active_rows if int(r['playerId']) in t_net]
+        if len(t_vals) >= 30 and np.std(t_vals) > 1e-6:
+            t_mu = float(np.mean(t_vals)); t_sd = float(np.std(t_vals) + 1e-6)
+            t_ovrs = {p: ovr_mu + (v - t_mu) / t_sd * ovr_sd for p, v in t_net.items()}
 
     w_max = float(os.environ.get('E334_W', '0.45'))
     details = {}
@@ -288,20 +323,34 @@ def apply(merged: list[dict], r1, data26_dir: Path, cutoff: str | None = None) -
         gp_r = int(r.get('N') or 0)
         mn26 = float(r.get('MIN26') or 0.0)
         has_hist = pid in pid_to_i
-        if has_hist:
-            # Fix 3 (E-335): 有歷史底盤老將用穩定權重（本季有打=0.45，N=0 復出老將=0.35），不再退回偏差舊卡
-            w = w_max if gp_r > 0 else (w_max * 0.78)
+        e_val = float(e334_ovr[idx_r])
+        t_val = t_ovrs.get(pid)
+        if use_dec25 and t_val is not None:
+            # E-336 DEC_40 we40（40% 舊卡 + 15% T + 45% E-335；2025-26 盲測四關全過 + 解決老將先驗與後衛低估）
+            if has_hist:
+                w_c, w_t, w_s = (0.40, 0.15, 0.45) if gp_r > 0 else (0.45, 0.15, 0.40)
+            else:
+                w_s = 0.45 * min(1.0, (mn26 + 100.0) / 450.0)
+                w_t = 0.15 * min(1.0, mn26 / 300.0)
+                w_c = 1.0 - w_s - w_t
+            new_o = max(40.0, w_c * old_o + w_t * t_val + w_s * e_val)
+            w = w_s + w_t
         else:
-            # 純新秀依本季出場分鐘平緩升權
-            w = w_max * min(1.0, (mn26 + 100.0) / 450.0)
-        new_o = max(40.0, (1.0 - w) * old_o + w * float(e334_ovr[idx_r]))
+            if has_hist:
+                w = w_max if gp_r > 0 else (w_max * 0.78)
+            else:
+                w = w_max * min(1.0, (mn26 + 100.0) / 450.0)
+            new_o = max(40.0, (1.0 - w) * old_o + w * e_val)
+        # N=0 傷缺老將僅用於下修虛高舊卡（如 KPJ），本季一場未打不應被反向上調
+        if cap_n0 and gp_r == 0 and new_o > old_o:
+            new_o = old_o
         r['_ovr'] = new_o
         r['ovr'] = r1(new_o)
         if r.get('lastOVR') not in (None, ''):
             r['dOVR'] = round(new_o - float(r['lastOVR']), 2)
         bonus = round(new_o - old_o, 2)
         r['e334Bonus'] = bonus
-        details[str(r['playerId'])] = {'old': round(old_o, 2), 'e334': round(float(e334_ovr[idx_r]), 2), 'w': round(w, 3), 'bonus': bonus}
+        details[str(r['playerId'])] = {'old': round(old_o, 2), 'e334': round(e_val, 2), 't': round(t_val, 2) if t_val is not None else None, 'w': round(w, 3), 'bonus': bonus}
 
     for r in merged:
         if 'e334Bonus' not in r:

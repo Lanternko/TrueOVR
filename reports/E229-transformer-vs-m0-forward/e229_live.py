@@ -244,13 +244,73 @@ def _load_dob():
     return dob
 
 
+def _season_three_value(today_et):
+    """2026-27 截至 yesterday (GAME_DATE < today_et) 的嚴格因果 threeValue，口徑同 E-337。"""
+    p_path = os.path.join(SD, 'player-games.json')
+    if not os.path.exists(p_path):
+        return {}, 0.36
+    d = json.load(open(p_path, encoding='utf-8'))['data']['resultSets']
+    t = d[0] if isinstance(d, list) else d
+    H = t['headers']
+    ip, idt, im, i3m, i3a = H.index('PLAYER_ID'), H.index('GAME_DATE'), H.index('MIN'), H.index('FG3M'), H.index('FG3A')
+    acc = {}
+    for r in t['rowSet']:
+        if str(r[idt]) >= today_et:
+            continue
+        m = r[im]
+        if m is None or (isinstance(m, str) and ':' not in m and not m.replace('.', '').isdigit()):
+            continue
+        m = (int(m.split(':')[0]) + int(m.split(':')[1]) / 60) if isinstance(m, str) and ':' in m else float(m)
+        if m <= 0:
+            continue
+        a = acc.setdefault(str(r[ip]), [0.0, 0.0, 0.0])
+        a[0] += m; a[1] += float(r[i3m] or 0); a[2] += float(r[i3a] or 0)
+    tot_3m = sum(v[1] for v in acc.values()); tot_3a = sum(v[2] for v in acc.values())
+    lg_3p = (tot_3m / tot_3a) if tot_3a > 200 else 0.36
+    rep_3p = lg_3p - 0.035
+    out = {}
+    for pid, (mn, m3, a3) in acc.items():
+        if mn >= 20.0:
+            p3_shr = (m3 + 120.0 * lg_3p) / (a3 + 120.0)
+            out[pid] = ((a3 / mn * 36.0) * (p3_shr - rep_3p), mn)
+    return out, lg_3p
+
+
 def make_ctx(today_et, ldir=None, names=None, blend=None, snap_dir=None):
-    """預設 E333-4FAM（E-321 四異質家族 80 模型＋多季滑動窗口＋年齡曲線 44 欄）；回退 T_WEIGHTS=E315-ENS-MD 或 E306-R3。"""
-    wname = os.environ.get('T_WEIGHTS', 'E333-4FAM')
+    """預設 E337-4FAM（修 long=threeValue + mid 收縮 + 四家族 40 模型 + 年齡曲線 44 欄）；回退 T_WEIGHTS=E333-4FAM / E315-ENS-MD / E306-R3。"""
+    wname = os.environ.get('T_WEIGHTS', 'E337-4FAM')
     C = Ctx(wname, '2025-26')
-    multi_prior = (wname in ('E333-4FAM', 'E315-ENS-MD')) and (os.environ.get('MULTI_PRIOR', '1') != '0')
+    multi_prior = (wname in ('E337-4FAM', 'E333-4FAM', 'E315-ENS-MD')) and (os.environ.get('MULTI_PRIOR', '1') != '0')
     B, tab, info = build(today_et, ldir, names, blend, snap_dir, multi_prior=multi_prior)
-    if wname == 'E333-4FAM':
+    if wname == 'E337-4FAM':
+        clean_path = os.path.join(ROOT, 'reports', 'E337-team-clean-long-mid', 'clean_long_mid.json')
+        if os.path.exists(clean_path):
+            cl25 = json.load(open(clean_path, encoding='utf-8')).get('2025-26', {})
+            tv_vals = [v['tv'] for v in cl25.values() if v['min'] >= 200.0]
+            tv_mu = float(np.mean(tv_vals)); tv_sd = float(np.std(tv_vals) + 1e-6)
+            cur_tv, _ = _season_three_value(today_et)
+            idx_long = ATTRS.index('long'); idx_mid = ATTRS.index('mid')
+            for p, (v, m) in B.items():
+                nv = v.copy(); nm = m.copy()
+                rec25 = cl25.get(p)
+                rec26 = cur_tv.get(p)
+                min25 = rec25['min'] if rec25 else 0.0
+                min26 = rec26[1] if rec26 else 0.0
+                z25 = float(np.clip((rec25['tv'] - tv_mu) / tv_sd, -4.0, 4.5)) if (rec25 and min25 >= 50.0) else None
+                z26 = float(np.clip((rec26[0] - tv_mu) / tv_sd, -4.0, 4.5)) if (rec26 and min26 >= 20.0) else None
+                if z25 is not None or z26 is not None:
+                    if z25 is not None and z26 is not None:
+                        w_c = min26 / (min26 + K_PRIOR_MIN)
+                        nv[idx_long] = float(w_c * z26 + (1.0 - w_c) * z25)
+                    else:
+                        nv[idx_long] = z26 if z26 is not None else z25
+                    nm[idx_long] = 1.0
+                tot_m = min25 + min26
+                if nm[idx_mid] > 0.5 and tot_m > 0:
+                    nv[idx_mid] = float(nv[idx_mid] * (tot_m / (tot_m + 400.0)))
+                B[p] = (nv, nm)
+            info['cleanLongMid'] = True
+    if wname in ('E337-4FAM', 'E333-4FAM'):
         dob = _load_dob()
         B_age = {}
         for p, (v, m) in B.items():

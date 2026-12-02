@@ -762,3 +762,11 @@
   2. 賽中球員 OVR（`run_c4_live_rookie.py`）接入 **`e334_ovr_live.py`**（13 季 L=40 豐富序列＋多季衰減 EPM 先驗 15 模型 `DecayResNet/DecaySwiGLU/DecayTCNMix`，嚴格因果截斷至 `dataCutoff`；回退旗標 `E334_OVR=0`）。
 - 理由：使用者裁定上線。4 季 4,910 場 LOSO 球隊 C0 `0.21270→0.20897`／C2 `0.20568→0.20302`（WinMAE `3.475`）；盲測 2025-26 球員跨季 `EPM*W 0.7259→0.81+`、`GameBrier 0.21051→0.1993`、`2K27 0.7707` 全過紅線。
 - 影響：`reports/E228-transformer-team-rating/t_lib.py`、`reports/E229-transformer-vs-m0-forward/e229_live.py`、`scripts/actual_blend.py`、`reports/ovr-inseason-2026-27/live/e334_ovr_live.py`、`reports/ovr-inseason-2026-27/live/run_c4_live_rookie.py`。
+
+### R-203 上線球隊 `E337-4FAM`（修 `long=threeValue`＋`mid` 小樣本收縮）與球員 `E336 DEC_40 we40`（2026-11-28／12-02 修訂）
+- 狀態：有效
+- 裁決：
+  1. 球隊陣容模型預設權重由 `E333-4FAM` 升級為 **`E337-4FAM`**（將輸入 `long` 改為嚴格因果 `threeValue`、`mid` 依分鐘數向聯盟均值收縮 `k=400`，重訓全 5 季 40 模型；回退旗標 `T_WEIGHTS=E333-4FAM`）。
+  2. 賽中球員 OVR（`e334_ovr_live.py`）預設切換為 **`DEC_40 we40`＋`E336_N0_CAP=1`**：`E334_WE=0.40`（`0.60*z_g + 0.40*z_e`），老將 `0.40*舊卡 + 0.15*T-swap + 0.45*E-335`（`N=0` 老將 `0.45*卡 + 0.15*T + 0.40*E-335` 且僅允許下修、禁反向上調 `E336_N0_CAP=1`；新秀隨分鐘平緩升權；回退旗標 `E336_DEC25=0`、`E334_WE=0.60`、`E336_N0_CAP=0`）。
+- 理由：使用者裁定上線並修正 `Steph < Jimmy Butler` 與 `Zion > Cooper Flagg` 結構誤差（`E-335` `z_e` 過度錨定上季 `epm_pf`＋高齡懲罰，且 `E337` T-swap 僅占 15% 降低對後衛懲罰）。4 季 4,910 場 LOSO `E-337` 在 C0（`0.20867` vs `0.20899`）、C1（`0.20825` vs `0.20853`）、C2（`0.20322` vs `0.20331`，`WinMAE 3.496`）全勝 `E-321` 且 4/4 季全贏；`DEC_40 we40` 在 2025-26 盲測四關全過（`OOS EPM*W 0.7514`、`GameBrier 0.20141`、`2K27 0.8129`、`RimBigsTop30=10`），實測 `2026-12-01` Curry #14 (93.2) > Butler #16 (92.7)、Flagg #20 (91.9) > Zion #22 (90.8)。
+- 影響：`reports/E228-transformer-team-rating/t_lib.py`、`reports/E229-transformer-vs-m0-forward/e229_live.py`、`scripts/actual_blend.py`、`scripts/t_swap_live.py`、`reports/ovr-inseason-2026-27/live/e334_ovr_live.py`、`reports/ovr-inseason-2026-27/live/run_c4_live_rookie.py`。
