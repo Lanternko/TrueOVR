@@ -1,2 +1,36 @@
 /* 賽程：沿用深色原版，只把預測比分的藍色換成主題橘 */
 :host{--blue:#FF6A2B}
+
+/* 未開打場次：點開看兩隊比較（不含傷兵），先發五人頭像 */
+.tm .rc{white-space:nowrap}
+.gm.cv-on .gh{cursor:pointer}
+.cv{border-top:1px solid rgba(255,255,255,.08);background:#0E1319;padding:14px 20px 18px;font-family:"Noto Sans TC",sans-serif;color:#EEF1F5}
+.cv-none{margin:0;color:#8C97A7;font-size:14px}
+.cv-st{display:grid;grid-template-columns:1fr 48px 1fr;align-items:end;gap:10px;margin-bottom:10px}
+.cv-st>i{font:500 12px "Noto Sans TC",sans-serif;color:#667183;text-align:center;font-style:normal;padding-bottom:20px}
+.cv-five{display:flex;gap:6px}.cv-five.a{justify-content:flex-end}
+.cv-av{display:flex;flex-direction:column;align-items:center;width:58px;min-width:0}
+.cv-av img{width:58px;height:44px;object-fit:cover;object-position:top;border-radius:6px 6px 0 0;background:#1A212B;display:block}
+.cv-av b{display:block;width:100%;font:italic 700 13px/1.5 "Barlow Condensed",sans-serif;text-align:center;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#A2ACBA;border-top:2px solid rgb(var(--c1))}
+.cv-five.h .cv-av b{border-top-color:rgb(var(--c2))}
+.cv-hd{display:grid;grid-template-columns:1fr 120px 1fr;gap:10px;font:italic 800 18px "Barlow Condensed",sans-serif;margin:6px 0 8px;border-bottom:2px solid #222A35;padding-bottom:5px}
+.cv-hd b:first-child{text-align:right;color:rgb(var(--c1))}.cv-hd b:last-child{color:rgb(var(--c2))}
+.cv-hd i{font:500 12px "Noto Sans TC",sans-serif;text-align:center;color:#667183;font-style:normal;align-self:center}
+.cv-cmp{display:grid;grid-template-columns:1fr 62px 1fr;gap:5px 10px;align-items:center;font-size:14px}
+.cv-cmp .l{display:flex;align-items:center;gap:8px;justify-content:flex-end}.cv-cmp .r{display:flex;align-items:center;gap:8px}
+.cv-cmp .c{text-align:center;color:#A2ACBA;white-space:nowrap}
+.cv-cmp b{font:italic 700 19px "Barlow Condensed",sans-serif;min-width:34px;font-variant-numeric:tabular-nums;color:#667183}
+.cv-cmp .l b{text-align:right}.cv-cmp .win b{color:#EEF1F5}
+.cv-cmp .bar{height:9px;flex:1;background:#1A212B;position:relative}
+.cv-cmp .bar i{position:absolute;top:0;bottom:0;background:#3A4452}
+.cv-cmp .l .bar i{right:0}.cv-cmp .r .bar i{left:0}
+.cv-cmp .l.win .bar i{background:rgb(var(--c1))}.cv-cmp .r.win .bar i{background:rgb(var(--c2))}
+.cv-cmp .sepr{grid-column:1/-1;height:1px;background:#222A35;margin:4px 0}
+@media (max-width:640px){
+  .sc:empty{width:0}
+  .cv{padding:12px 10px 14px}
+  .cv-st{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.cv-st>i{display:none}
+  .cv-five{gap:3px}.cv-av{width:auto;flex:1}.cv-av img{width:100%;height:36px}.cv-av b{font-size:11px}
+  .cv-hd{grid-template-columns:1fr 90px 1fr}
+  .cv-cmp{grid-template-columns:1fr 46px 1fr;gap:5px 6px}.cv-cmp b{font-size:17px;min-width:28px}
+}
