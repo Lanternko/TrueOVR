@@ -393,6 +393,8 @@ def main():
         if int(r['N']) == 0:
             real.setdefault(r['name'], {'id': int(r['playerId']), 'gp': 0, 'teams': [r['team']]})
     er.inject(out, real)
+    import scout_theme   # 競技主題層（只動外觀；開關在 scout_theme.DEFAULT）
+    scout_theme.apply_file(out)
     print('wrote', out, len(rows), 'players')
 
 

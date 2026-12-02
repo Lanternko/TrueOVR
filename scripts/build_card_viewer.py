@@ -216,6 +216,8 @@ def main(out=None):
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(s, encoding='utf-8')
     er.inject(out, er.aggregate(), view='season')
+    import scout_theme   # 競技主題層（只動外觀；開關在 scout_theme.DEFAULT）
+    scout_theme.apply_file(out)
     print('wrote', out, len(rows), 'players; missing from template:', len(missing), missing[:10],
           '; no threeValue:', len(no_tv), no_tv[:10])
     return out
