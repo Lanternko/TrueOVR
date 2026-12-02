@@ -18,7 +18,7 @@ MARK = '<!-- scout-theme -->'
 # 上線開關：使用者確認截圖前先關著（每日排程會直接發布工作目錄產物），確認後改成 '1'
 DEFAULT = '1'
 FONTS = ('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?'
-         'family=Barlow+Condensed:ital,wght@0,600;0,700;1,700;1,800&display=swap">')
+         'family=Barlow+Condensed:wght@500;600;700;800&display=swap">')
 
 
 def _read(name):

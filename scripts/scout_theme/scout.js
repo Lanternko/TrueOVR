@@ -37,7 +37,7 @@ const face=p=>{const r=RL[p.name];return r&&r.id?'<img alt="" loading="lazy" dec
 const sur=n=>{const a=n.split(' ');while(a.length>1&&/^(jr|sr|ii|iii|iv|v)\.?$/i.test(a[a.length-1]))a.pop();return a[a.length-1]};
 const ini=p=>{const a=p.name.split(' ');return E((a[0][0]+(a.length>1?a[a.length-1][0]:'')).toUpperCase())};
 /* 傷兵與戰績：讀球隊頁同一份 teams-data.json（只有本季頁才用） */
-let INJ={},REC={},ROT={};
+let INJ={},REC={},ROT={},INJT={},FORM=null;
 const injI=p=>{const r=RL[p.name],x=r&&INJ[r.id];if(!x)return '';
   const t=(x.status==='Out'?'傷停':'每日觀察')+(x.injury?'：'+x.injury:'')+(x.returnDate?'，預計 '+x.returnDate.slice(5).replace('-','/')+' 回歸':'');
   return '<i class="sc-inj'+(x.status==='Out'?'':' dtd')+'" title="'+E(t)+'" aria-label="'+E(t)+'"></i>'};
@@ -48,8 +48,8 @@ function spark(p){
   const mx=Math.max(...g,12),bw=(w-12)/5;
   return '<svg class="sc-spark" width="'+w+'" height="'+h+'" role="img" aria-label="近 '+g.length+' 場單場評分">'+g.map((v,i)=>{const bh=Math.max(2,v/mx*h);return '<rect x="'+(i*(bw+3)).toFixed(1)+'" y="'+(h-bh).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+bh.toFixed(1)+'" fill="'+(i===g.length-1?'var(--s-hi)':'var(--s-lo)')+'"/>'}).join('')+'</svg>';
 }
-const eq=(p,fo)=>'<span class="sc-eq'+(fo?' hasfo':'')+'">'+AB.map(([k,n])=>'<span class="'+cls(k,p[k])+(k===fo?' fo':'')+'"><em>'+Math.round(p[k])+'</em><span class="c"><span class="f" style="height:'+pct(p[k])+'%"></span><span class="m" style="bottom:'+pct(L[k].p50)+'%"></span><span class="t99" style="bottom:'+P99+'%"></span></span><u>'+n+'</u></span>').join('')+'</span>';
-const hbar=(p,[k,n])=>'<div class="sc-hb '+cls(k,p[k])+'"><span>'+n+'</span><div class="t"><div class="f" style="width:'+pct(p[k])+'%"></div><div class="m" style="left:'+pct(L[k].p50)+'%"></div><div class="t99" style="left:'+P99+'%"></div></div><b>'+Math.round(p[k])+'</b></div>';
+const eq=(p,fo)=>'<span class="sc-eq'+(fo?' hasfo':'')+'">'+AB.map(([k,n])=>'<span class="'+cls(k,p[k])+(k===fo?' fo':'')+'"><em>'+Math.round(p[k])+'</em><span class="c"><span class="f" style="width:'+pct(p[k])+'%"></span></span><u>'+n+'</u></span>').join('')+'</span>';
+const hbar=(p,[k,n])=>'<div class="sc-hb '+cls(k,p[k])+'"><span>'+n+'</span><b>'+Math.round(p[k])+'</b><div class="t"><div class="f" style="width:'+pct(p[k])+'%"></div><div class="m" style="left:'+pct(L[k].p50)+'%"></div><div class="t99" style="left:'+P99+'%"></div></div></div>';
 
 function radar(p,v){
   const S=340,c=S/2,R=c-70,n=AB.length;
@@ -79,7 +79,7 @@ const ms=document.getElementById('modeSeg');
 if(ms&&ms.previousElementSibling&&ms.previousElementSibling.classList.contains('lbl'))ms.previousElementSibling.classList.add('lbl-mode');
 bar.innerHTML='<div class="sc-chips" role="group" aria-label="球風排序">'+STY.map(([k,n])=>'<button type="button" class="sc-chip" data-sty="'+k+'">'+n+'</button>').join('')+'</div>'
   +'<div class="sc-mode" role="group" aria-label="顯示方式"><button type="button" data-m="report">報告</button><button type="button" data-m="table">完整表格</button></div>';
-legend.innerHTML='<span><i style="background:var(--s-hi)"></i>聯盟頂級</span><span><i style="background:var(--s-mid)"></i>高於平均</span><span><i style="background:var(--s-lo)"></i>低於平均</span><span><i class="tick"></i>聯盟平均</span><span id="scCount"></span>';
+legend.innerHTML='<span id="scCount"></span><span class="sc-q" tabindex="0" title="能力數字：白色＝聯盟前一成、灰色＝高於平均、暗灰＝低於平均。總評顏色：紫 100 以上、金 90 以上、藍 80 以上、白 70 以上、灰 70 以下。近況＝最近幾場的表現比平常高或低多少。">?</span>';
 
 let mode='report';try{if(localStorage.getItem('bbac.scout')==='table')mode='table'}catch(e){}
 let open=null,vs='',shown=40,arr=[];
@@ -120,7 +120,7 @@ function buildLead(team){
       +'<span class="sc-ftph"><span class="sc-ftpos">'+GN[grp(p)]+'</span>'+injI(p)+'<span class="sc-ftini">'+ini(p)+'</span>'+face(p)+'</span>'
       +'<span class="sc-ftnm'+(last.length>11?' lg':'')+'">'+(first?'<small>'+E(first)+'</small>':'')+E(last)+'</span>'
       +'<span class="sc-ftft"><span class="sc-ftmeta">'+E(tm(p))+' · '+E(p.pos)+'</span><span class="sc-ftov '+tier(p.ovr)+'">'+o[0]+'<small>.'+o[1]+'</small></span></span></button>'};
-  lead.innerHTML='<div class="sc-ftwrap"><div class="sc-fthd"><span><span class="sc-kick">'+E(season)+' '+(team==='ALL'?'聯盟':team==='ROOKIE'?'新秀':E(team)+' ')+'第一隊</span>'
+  lead.innerHTML='<div class="sc-ftwrap"><div class="sc-fthd"><span><span class="sc-kick"><i></i>'+E(season)+' '+(team==='ALL'?'聯盟':team==='ROOKIE'?'新秀':E(team)+' ')+'第一隊</span>'
     +(REC[team]?'<span class="sc-ftrec"><b>'+REC[team][0]+'</b>勝<b>'+REC[team][1]+'</b>敗</span>':'')+'</span>'
     +'<span class="sc-ftavg">平均總評 <b class="'+tier(avg)+'">'+avg.toFixed(1)+'</b></span></div>'
     +'<div class="sc-ftrow">'+fv.map(cardH).join('')+'</div></div>'
@@ -130,15 +130,16 @@ function buildLead(team){
 function row(p,i){
   const r=RL[p.name]||{},o=p.ovr.toFixed(1).split('.'),fo=AB.some(a=>a[0]===st.sort)?st.sort:null,on=open===p.name;
   const tg=tags(p).map(t=>'<span class="sc-tag">'+t+'</span>').join('')+(RK.has(p.name)?'<span class="sc-tag rk">新秀</span>':'');
-  const s3=(v,n)=>'<span><b>'+f1(v)+'</b><span>'+n+'</span></span>';
+  const s3=(v,n)=>'<span><b class="'+(v>=90?'hi':'')+'">'+(typeof v==='number'?(v>=99?'99+':Math.round(v)):'–')+'</b><span>'+n+'</span></span>';
+  const fd=st.sort==='dovr'&&hasD?[p.dovr,'比季前',1]:has('form')?[p.form,'近況',0]:hasD?[p.dovr,'比季前',0]:null;
   return '<article class="sc-row'+(i<3&&!st.asc?' t3':'')+(on?' open':'')+'" style="--tc:'+tc(p)+'" data-n="'+E(p.name)+'">'
     +'<button type="button" class="sc-head" aria-expanded="'+on+'">'
     +'<span class="sc-rk">'+(i+1)+'</span>'
     +'<span class="sc-av"><span class="sc-avc">'+ini(p)+face(p)+'</span>'+injI(p)+'</span>'
     +'<span class="sc-nm"><b>'+E(p.name)+'</b><span>'+E(p.team)+' · '+E(p.pos)+tg+'</span></span>'
-    +'<span class="sc-st">'+s3(r.pts,'得分')+s3(r.reb,'籃板')+s3(r.ast,'助攻')+'</span>'
     +'<span class="sc-ov '+tier(p.ovr)+'">'+o[0]+'<small>.'+o[1]+'</small></span>'
-    +'<span class="sc-tr">'+(hasD?delta(p.dovr,st.sort==='dovr'):'')+spark(p)+'</span>'
+    +'<span class="sc-st">'+(has('offR')?s3(p.offR,'進攻')+s3(p.defR,'防守'):s3(r.pts,'得分')+s3(r.reb,'籃板'))+'</span>'
+    +'<span class="sc-tr">'+(fd?delta(fd[0],fd[2])+'<span class="sc-trl">'+fd[1]+'</span>':'')+'</span>'
     +eq(p,fo)
     +'<span class="sc-car"></span></button><div class="sc-body">'+(on?body(p):'')+'</div></article>';
 }
@@ -154,8 +155,8 @@ function body(p){
     c2='<div><div class="sc-cmph"><b>'+E(p.name)+'</b><i>逐項比較</i><b>'+E(v.name)+'</b></div><div class="sc-cmp">'
       +head.map(([k,n])=>line(n,p[k],v[k],k!=='ovr')).join('')+'<div class="sepr"></div>'+AB.map(([k,n])=>line(n,p[k],v[k],true)).join('')+'</div></div>';
   }else{
-    c2='<div>'+(has('offR')?'<h4>進攻<b>'+Math.round(p.offR)+'</b></h4>':'<h4>進攻</h4>')+OFF.map(a=>hbar(p,a)).join('')
-      +(has('defR')?'<h4>防守<b>'+Math.round(p.defR)+'</b></h4>':'<h4>防守</h4>')+DEF.map(a=>hbar(p,a)).join('')+'</div>';
+    c2='<div><details class="sc-adv"><summary>進階數據<small>進攻 '+OFF.length+' 項・防守 '+DEF.length+' 項</small></summary>'+(has('offR')?'<h4>進攻<b>'+Math.round(p.offR)+'</b></h4>':'<h4>進攻</h4>')+OFF.map(a=>hbar(p,a)).join('')
+      +(has('defR')?'<h4>防守<b>'+Math.round(p.defR)+'</b></h4>':'<h4>防守</h4>')+DEF.map(a=>hbar(p,a)).join('')+'</details></div>';
   }
   const st4=(x,lab)=>(lab||'')+'<div><b>'+f1(x.pts)+'</b>得分</div><div><b>'+f1(x.reb)+'</b>籃板</div><div><b>'+f1(x.ast)+'</b>助攻</div><div><b>'+pc(x.ts)+'</b>真實命中率</div>';
   const games=g.length?'<table class="sc-g5"><tr><th>日期</th><th>對手</th><th></th><th>分鐘</th><th>得分</th><th>籃板</th><th>助攻</th>'+(typeof g[0][17]==='number'?'<th>評分</th>':'')+'</tr>'
@@ -179,7 +180,7 @@ function draw(){
   if(oi<0)open=null;
   shown=Math.min(arr.length,Math.max(STEP,oi+1));
   listEl.innerHTML=arr.length?arr.slice(0,shown).map(row).join(''):'<div class="sc-empty">沒有符合條件的球員。放寬位置或球隊試試。</div>';
-  document.getElementById('scCount').textContent=arr.length+' 位球員';
+  document.getElementById('scCount').textContent='顯示 '+arr.length+' / '+P.length;
 }
 function grow(){
   if(mode!=='report'||shown>=arr.length)return;
@@ -242,21 +243,38 @@ function gamesInit(){
       +'<div class="cv-cmp">'+head.map(([k,n,bar,dec])=>line(n,A[k],H[k],bar,dec)).join('')+'<div class="sepr"></div>'+AB.map(([k,n])=>line(n,A[k],H[k],1)).join('')+'</div></div>';
   }
   const info=gm=>{const a=gm.querySelector('.tm.away .nk'),h=gm.querySelector('.tm.home .nk');return a&&h?[a.textContent.trim(),h.textContent.trim()]:null};
+  /* 卡片上直接攤開：近 10 場、主／客場戰績、連勝敗、頭號球星、傷兵 */
+  const rec=(a,w)=>a.filter(x=>x).length+'-'+a.filter(x=>!x).length;
+  const side=(ab,home)=>{const f=FORM&&FORM[ab];if(!f)return '';
+    const all=f.map(x=>x[0]),l10=all.slice(-10),hm=f.filter(x=>x[1]===home).map(x=>x[0]);
+    let n=0;for(let i=all.length-1;i>=0&&all[i]===all[all.length-1];i--)n++;
+    const pool=(ROT[ab]||[]).map(x=>byName(x.name)).filter(Boolean),pp=pool.length?pool:P.filter(p=>tm(p)===ab),star=pp.sort((a,b)=>b.ovr-a.ovr)[0];
+    const inj=INJT[ab]||[];
+    return '<div class="cv-k '+(home?'h':'a')+'"><b class="ab">'+E(ab)+'</b><span class="pl">近 10 場 '+rec(l10)+'</span><span class="pl">'+(home?'主場 ':'客場 ')+rec(hm)+'</span>'
+      +(all.length?'<span class="pl '+(all[all.length-1]?'w':'l')+'">'+n+(all[all.length-1]?' 連勝':' 連敗')+'</span>':'')
+      +(star?'<span class="kv">頭號 <b>'+E(sur(star.name))+'</b> <b class="'+tier(star.ovr)+'">'+star.ovr.toFixed(1)+'</b></span>':'')
+      +'<span class="kv"'+(inj.length?' title="'+E(inj.join('、'))+'"':'')+'>傷兵 <b'+(inj.length?' class="ij"':'')+'>'+(inj.length?inj.length+' 人':'無')+'</b></span></div>'};
+  const key=t=>FORM?'<div class="cv-key">'+side(t[0],false)+side(t[1],true)+'</div>':'';
   const sched=gm=>!gm.querySelector('.sc')||[...gm.querySelectorAll('.sc')].every(x=>!x.textContent.trim()||x.classList.contains('pred'));
   const pred=gm=>!!gm.querySelector('.sc.pred');
+  const gh0=gm=>gm.querySelector(':scope>.gh');
   function paint(){
     gl.querySelectorAll('.gm').forEach(gm=>{
       if(!sched(gm))return;
       gm.classList.add('cv-on');
+      const t0=info(gm);if(gh0(gm)&&t0&&FORM&&!gm.querySelector(':scope>.cv-key'))gh0(gm).insertAdjacentHTML('afterend',key(t0));
       const gh=gm.querySelector('.gh'),p=pred(gm),on=p?!!gh&&gh.getAttribute('aria-expanded')==='true':opened.has(gm.dataset.id),cur=gm.querySelector(':scope>.cv');
       if(!p){gm.classList.toggle('open',on);if(gh&&gh.getAttribute('aria-expanded')!==String(on))gh.setAttribute('aria-expanded',String(on))}
-      if(on&&!cur){const t=info(gm);if(t)(gh||gm).insertAdjacentHTML(gh?'afterend':'beforeend',panel(t[0],t[1]))}
+      if(on&&!cur){const t=info(gm),k=gm.querySelector(':scope>.cv-key')||gh;if(t)(k||gm).insertAdjacentHTML(k?'afterend':'beforeend',panel(t[0],t[1]))}
       if(!on&&cur)cur.remove();
     });
   }
   gl.addEventListener('click',e=>{const h=e.target.closest('.gh');if(!h)return;const gm=h.closest('.gm');if(!gm||!sched(gm))return;
     if(pred(gm)){setTimeout(paint,0);return}
     const id=gm.dataset.id;opened.has(id)?opened.delete(id):opened.add(id);paint()});
+  fetch('/games-data.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{if(!d||!d.games)return;const F={};
+    for(const k of Object.keys(d.games).sort())for(const g of d.games[k]){if(!g.winner)continue;for(const [ab,h] of [[g.home,true],[g.away,false]])(F[ab]=F[ab]||[]).push([g.winner===ab,h]);}
+    FORM=F;paint()}).catch(()=>{});
   new MutationObserver(paint).observe(gl,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-expanded']});
   paint();
 }
@@ -265,7 +283,8 @@ function gamesInit(){
   const season=((document.querySelector('.mbrand small')||{}).textContent||'').trim();
   fetch('/teams-data.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{
     if(!d||!d.teams||(season&&d.season&&d.season!==season))return;
-    for(const t of Object.values(d.teams)){REC[t.abbr]=[t.W,t.L];if(t.today&&Array.isArray(t.today.rotation))ROT[t.abbr]=t.today.rotation;for(const x of t.injured||[])if(x.status==='Out'||x.status==='Day-To-Day')INJ[x.playerId]=x;}
+    for(const t of Object.values(d.teams)){REC[t.abbr]=[t.W,t.L];if(t.today&&Array.isArray(t.today.rotation))ROT[t.abbr]=t.today.rotation;for(const x of t.injured||[])if(x.status==='Out'||x.status==='Day-To-Day')INJ[x.playerId]=x;
+      INJT[t.abbr]=(t.injured||[]).filter(x=>x.status==='Out').map(x=>x.name);}
     leadKey=null;draw();gamesInit();
   }).catch(()=>{});
 })();

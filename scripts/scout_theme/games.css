@@ -1,5 +1,5 @@
-/* 賽程：沿用深色原版，只把預測比分的藍色換成主題橘 */
-:host{--blue:#FF6A2B}
+/* 賽程：遊戲選單風。預測比分用金色；隊色只留兩側細條與領先長條 */
+:host{--blue:#F2C94C}
 
 /* 未開打場次：點開看兩隊比較（不含傷兵），先發五人頭像 */
 .tm .rc{white-space:nowrap}
@@ -11,12 +11,12 @@
 .cv-five{display:flex;gap:6px}.cv-five.a{justify-content:flex-end}
 .cv-av{display:flex;flex-direction:column;align-items:center;width:84px;min-width:0}
 .cv-av img{width:84px;height:62px;object-fit:cover;object-position:top;border-radius:6px 6px 0 0;background:#1A212B;display:block}
-.cv-av b{display:block;width:100%;font:italic 700 15px/1.5 "Barlow Condensed",sans-serif;text-align:center;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#A2ACBA;border-top:2px solid rgb(var(--c1))}
+.cv-av b{display:block;width:100%;font:700 15px/1.5 "Barlow Condensed",sans-serif;text-align:center;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#A2ACBA;border-top:2px solid rgb(var(--c1))}
 .cv-five.h .cv-av b{border-top-color:rgb(var(--c2))}
 .cv-cmp{display:grid;grid-template-columns:1fr 62px 1fr;gap:5px 10px;align-items:center;font-size:14px}
 .cv-cmp .l{display:flex;align-items:center;gap:8px;justify-content:flex-end}.cv-cmp .r{display:flex;align-items:center;gap:8px}
 .cv-cmp .c{text-align:center;color:#A2ACBA;white-space:nowrap}
-.cv-cmp b{font:italic 700 19px "Barlow Condensed",sans-serif;min-width:34px;font-variant-numeric:tabular-nums;color:#667183}
+.cv-cmp b{font:700 19px "Barlow Condensed",sans-serif;min-width:34px;font-variant-numeric:tabular-nums;color:#667183}
 .cv-cmp .l b{text-align:right}.cv-cmp .win b{color:#EEF1F5}
 .cv-cmp .bar{height:9px;flex:1;background:#1A212B;position:relative}
 .cv-cmp .bar i{position:absolute;top:0;bottom:0;background:#3A4452}
@@ -30,4 +30,31 @@
   .cv-st{grid-template-columns:minmax(0,1fr);gap:8px}.cv-st>i{display:none}.cv-five.a{justify-content:flex-start}
   .cv-five{gap:4px}.cv-av{width:auto;flex:1}.cv-av img{width:100%;height:46px}.cv-av b{font-size:12px}
     .cv-cmp{grid-template-columns:1fr 46px 1fr;gap:5px 6px}.cv-cmp b{font-size:17px;min-width:28px}
+}
+
+/* ===== 遊戲選單風（2026-12） ===== */
+.gm{border-radius:0;border-color:rgba(255,255,255,.08);background:#13161B}
+.gh{background:#0F1115;box-shadow:none;border-left:4px solid rgb(var(--c1));border-right:4px solid rgb(var(--c2))}
+.cv{background:#13161B}
+.cv-av img{border-radius:0}
+.cv-cmp b{min-width:40px;font-size:20px}
+.cv-cmp .bar{height:4px;background:rgba(255,255,255,.1)}
+.cv-cmp .bar i{background:rgba(255,255,255,.18)}
+.cv-cmp .win b{color:#fff}
+/* 卡片上直接攤開：近況、主客場、連勝敗、頭號球星、傷兵 */
+.cv-key{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid rgba(255,255,255,.08);background:#13161B;font-family:"Noto Sans TC",sans-serif}
+.cv-k{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:9px 16px;font-size:13px;color:#9AA1AB}
+.cv-k.h{justify-content:flex-end;border-left:1px solid rgba(255,255,255,.08)}
+.cv-k .pl{padding:2px 8px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#D5D9DF;white-space:nowrap;font-weight:500}
+.cv-k .pl.w{color:#3DDC84}.cv-k .pl.l{color:#FF5A5F}
+.cv-k .kv{white-space:nowrap}
+.cv-k b{color:#EEF1F5;font-weight:600}
+.cv-k b.ij{color:#FF5A5F}
+.cv-k .ab{display:none}
+.cv-k .t6{color:#C9A2FF}.cv-k .t4{color:#F2C94C}.cv-k .t3{color:#5CB8FF}.cv-k .t2{color:#E9EDF2}.cv-k .t1{color:#7F8896}
+@media (max-width:640px){
+  .cv-key{grid-template-columns:1fr}
+  .cv-k{padding:7px 10px;gap:5px 6px;font-size:12px}
+  .cv-k.h{justify-content:flex-start;border-left:0;border-top:1px solid rgba(255,255,255,.06)}
+  .cv-k .ab{display:inline;font:700 14px "Barlow Condensed",sans-serif;letter-spacing:.04em;min-width:34px}
 }
