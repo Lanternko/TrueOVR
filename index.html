@@ -749,6 +749,7 @@ tr.pct td{color:var(--muted);font-size:.78rem;padding-top:0}
 .cv-cmp .sepr{grid-column:1/-1;height:1px;background:#222A35;margin:4px 0}
 @media (max-width:640px){
   .sc:empty{width:0}
+  .sc.pred{font-size:1.4rem}.tm .lg{width:30px;height:30px}
   .cv{padding:12px 10px 14px}
   .cv-st{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.cv-st>i{display:none}
   .cv-five{gap:3px}.cv-av{width:auto;flex:1}.cv-av img{width:100%;height:36px}.cv-av b{font-size:11px}
@@ -3015,20 +3016,22 @@ function gamesInit(){
       +'<div class="cv-cmp">'+head.map(([k,n,bar,dec])=>line(n,A[k],H[k],bar,dec)).join('')+'<div class="sepr"></div>'+AB.map(([k,n])=>line(n,A[k],H[k],1)).join('')+'</div></div>';
   }
   const info=gm=>{const a=gm.querySelector('.tm.away .nk'),h=gm.querySelector('.tm.home .nk');return a&&h?[a.textContent.trim(),h.textContent.trim()]:null};
-  const sched=gm=>!gm.querySelector('.sc')||[...gm.querySelectorAll('.sc')].every(x=>!x.textContent.trim());
+  const sched=gm=>!gm.querySelector('.sc')||[...gm.querySelectorAll('.sc')].every(x=>!x.textContent.trim()||x.classList.contains('pred'));
+  const pred=gm=>!!gm.querySelector('.sc.pred');
   function paint(){
     gl.querySelectorAll('.gm').forEach(gm=>{
       if(!sched(gm))return;
       gm.classList.add('cv-on');
-      const on=opened.has(gm.dataset.id),cur=gm.querySelector(':scope>.cv'),gh=gm.querySelector('.gh');
-      gm.classList.toggle('open',on);if(gh)gh.setAttribute('aria-expanded',String(on));
-      if(on&&!cur){const t=info(gm);if(t)gm.insertAdjacentHTML('beforeend',panel(t[0],t[1]))}
+      const gh=gm.querySelector('.gh'),p=pred(gm),on=p?!!gh&&gh.getAttribute('aria-expanded')==='true':opened.has(gm.dataset.id),cur=gm.querySelector(':scope>.cv');
+      if(!p){gm.classList.toggle('open',on);if(gh&&gh.getAttribute('aria-expanded')!==String(on))gh.setAttribute('aria-expanded',String(on))}
+      if(on&&!cur){const t=info(gm);if(t)(gh||gm).insertAdjacentHTML(gh?'afterend':'beforeend',panel(t[0],t[1]))}
       if(!on&&cur)cur.remove();
     });
   }
   gl.addEventListener('click',e=>{const h=e.target.closest('.gh');if(!h)return;const gm=h.closest('.gm');if(!gm||!sched(gm))return;
+    if(pred(gm)){setTimeout(paint,0);return}
     const id=gm.dataset.id;opened.has(id)?opened.delete(id):opened.add(id);paint()});
-  new MutationObserver(paint).observe(gl,{childList:true});
+  new MutationObserver(paint).observe(gl,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-expanded']});
   paint();
 }
 
