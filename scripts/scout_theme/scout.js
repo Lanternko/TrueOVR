@@ -35,6 +35,11 @@ const tier=v=>{const r=Math.round(v);return 't'+(r>=100?6:r>=90?4:r>=80?3:r>=70?
 const delta=(d,fo)=>{const c=d>=.5?'up':d<=-.5?'down':'flat';return '<span class="sc-delta sc-'+c+(fo?' fo':'')+'">'+(c==='up'?'▲':c==='down'?'▼':'–')+' '+Math.abs(d).toFixed(1)+'</span>'};
 const face=p=>{const r=RL[p.name];return r&&r.id?'<img alt="" loading="lazy" decoding="async" src="https://cdn.nba.com/headshots/nba/latest/260x190/'+r.id+'.png" onerror="this.remove()">':''};
 const ini=p=>{const a=p.name.split(' ');return E((a[0][0]+(a.length>1?a[a.length-1][0]:'')).toUpperCase())};
+/* 傷兵與戰績：讀球隊頁同一份 teams-data.json（只有本季頁才用） */
+let INJ={},REC={};
+const injI=p=>{const r=RL[p.name],x=r&&INJ[r.id];if(!x)return '';
+  const t=(x.status==='Out'?'傷停':'每日觀察')+(x.injury?'：'+x.injury:'')+(x.returnDate?'，預計 '+x.returnDate.slice(5).replace('-','/')+' 回歸':'');
+  return '<i class="sc-inj'+(x.status==='Out'?'':' dtd')+'" title="'+E(t)+'" aria-label="'+E(t)+'"></i>'};
 const g5=p=>{const r=RL[p.name];return (r&&Array.isArray(r.g5))?r.g5:[]};
 function spark(p){
   const w=96,h=24,g=g5(p).map(x=>x[17]).filter(v=>typeof v==='number').reverse();
@@ -91,7 +96,7 @@ function five(src){
 let leadKey=null;
 function buildLead(team){
   if(leadKey===team)return;leadKey=team;
-  const all=team==='ALL'?P:P.filter(p=>tm(p)===team);
+  const all=team==='ALL'?P:team==='ROOKIE'?P.filter(p=>RK.has(p.name)):P.filter(p=>tm(p)===team);
   let src=all.filter(p=>p.gp>=5&&p.min>=12);if(src.length<5)src=all;
   if(!src.length){lead.innerHTML='';return}
   const fv=five(src),avg=fv.reduce((s,p)=>s+p.ovr,0)/fv.length;
@@ -108,10 +113,11 @@ function buildLead(team){
   }
   const cardH=p=>{const nm=p.name.split(' '),first=nm.length>1?nm[0]:'',last=nm.length>1?nm.slice(1).join(' '):p.name,o=p.ovr.toFixed(1).split('.');
     return '<button type="button" class="sc-ft" data-go="'+E(p.name)+'" style="--tc:'+tc(p)+'">'
-      +'<span class="sc-ftph"><span class="sc-ftpos">'+GN[grp(p)]+'</span><span class="sc-ftini">'+ini(p)+'</span>'+face(p)+'</span>'
+      +'<span class="sc-ftph"><span class="sc-ftpos">'+GN[grp(p)]+'</span>'+injI(p)+'<span class="sc-ftini">'+ini(p)+'</span>'+face(p)+'</span>'
       +'<span class="sc-ftnm'+(last.length>11?' lg':'')+'">'+(first?'<small>'+E(first)+'</small>':'')+E(last)+'</span>'
       +'<span class="sc-ftft"><span class="sc-ftmeta">'+E(tm(p))+' · '+E(p.pos)+'</span><span class="sc-ftov '+tier(p.ovr)+'">'+o[0]+'<small>.'+o[1]+'</small></span></span></button>'};
-  lead.innerHTML='<div class="sc-ftwrap"><div class="sc-fthd"><span class="sc-kick">'+E(season)+' '+(team==='ALL'?'聯盟':E(team)+' ')+'第一隊</span>'
+  lead.innerHTML='<div class="sc-ftwrap"><div class="sc-fthd"><span><span class="sc-kick">'+E(season)+' '+(team==='ALL'?'聯盟':team==='ROOKIE'?'新秀':E(team)+' ')+'第一隊</span>'
+    +(REC[team]?'<span class="sc-ftrec"><b>'+REC[team][0]+'</b>勝<b>'+REC[team][1]+'</b>敗</span>':'')+'</span>'
     +'<span class="sc-ftavg">平均總評 <b class="'+tier(avg)+'">'+avg.toFixed(1)+'</b></span></div>'
     +'<div class="sc-ftrow">'+fv.map(cardH).join('')+'</div></div>'
     +(side?'<aside class="sc-side">'+side+'</aside>':'');
@@ -124,7 +130,7 @@ function row(p,i){
   return '<article class="sc-row'+(i<3&&!st.asc?' t3':'')+(on?' open':'')+'" style="--tc:'+tc(p)+'" data-n="'+E(p.name)+'">'
     +'<button type="button" class="sc-head" aria-expanded="'+on+'">'
     +'<span class="sc-rk">'+(i+1)+'</span>'
-    +'<span class="sc-av">'+ini(p)+face(p)+'</span>'
+    +'<span class="sc-av"><span class="sc-avc">'+ini(p)+face(p)+'</span>'+injI(p)+'</span>'
     +'<span class="sc-nm"><b>'+E(p.name)+'</b><span>'+E(p.team)+' · '+E(p.pos)+tg+'</span></span>'
     +'<span class="sc-st">'+s3(r.pts,'得分')+s3(r.reb,'籃板')+s3(r.ast,'助攻')+'</span>'
     +'<span class="sc-ov '+tier(p.ovr)+'">'+o[0]+'<small>.'+o[1]+'</small></span>'
@@ -161,8 +167,8 @@ function draw(){
   document.body.classList.toggle('sc-on',mode==='report');
   bar.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===mode)));
   bar.querySelectorAll('[data-sty]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sty===st.sort&&!st.asc)));
-  lead.hidden=!(!st.rk&&st.pos==='ALL'&&!String(st.q||'').trim());
-  if(!lead.hidden)buildLead(st.team||'ALL');
+  lead.hidden=!(st.pos==='ALL'&&!String(st.q||'').trim());
+  if(!lead.hidden)buildLead(st.rk?'ROOKIE':(st.team||'ALL'));
   if(mode!=='report')return;
   arr=list();
   const oi=open?arr.findIndex(p=>p.name===open):-1;
@@ -192,7 +198,7 @@ function setOpen(n,scroll){
 }
 function go(n){
   if(mode!=='report'){mode='report';try{localStorage.setItem('bbac.scout',mode)}catch(e){}}
-  st.pos='ALL';st.rk=false;if(st.team!=='ALL'&&!P.some(p=>p.name===n&&tm(p)===st.team))st.team='ALL';st.q='';st.sort='ovr';st.asc=false;st.page=0;st.extra=0;
+  st.pos='ALL';if(st.rk&&!RK.has(n))st.rk=false;if(st.team!=='ALL'&&!P.some(p=>p.name===n&&tm(p)===st.team))st.team='ALL';st.q='';st.sort='ovr';st.asc=false;st.page=0;st.extra=0;
   const q=document.getElementById('q');if(q)q.value='';
   open=n;render();
   while(shown<arr.length&&!arr.slice(0,shown).some(p=>p.name===n))grow();
@@ -212,5 +218,13 @@ listEl.addEventListener('change',e=>{if(!e.target.classList.contains('sc-sel'))r
 const base=window.render;
 window.render=function(){const r=base.apply(this,arguments);try{draw()}catch(e){console.error(e)}return r};
 draw();
+(function(){
+  const season=((document.querySelector('.mbrand small')||{}).textContent||'').trim();
+  fetch('/teams-data.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{
+    if(!d||!d.teams||(season&&d.season&&d.season!==season))return;
+    for(const t of Object.values(d.teams)){REC[t.abbr]=[t.W,t.L];for(const x of t.injured||[])if(x.status==='Out'||x.status==='Day-To-Day')INJ[x.playerId]=x;}
+    leadKey=null;draw();
+  }).catch(()=>{});
+})();
 if(mode==='table'){try{if(typeof lockCols==='function')lockCols();if(typeof fitTable==='function')fitTable()}catch(_){}}
 })();

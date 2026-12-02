@@ -5,7 +5,7 @@
   --s-paper:#090C11; --s-card:#10151C; --s-card2:#151B24; --s-ink:#EEF1F5; --s-ink2:#A2ACBA; --s-ink3:#667183;
   --s-line:#222A35; --s-line2:#1A212B; --s-hi:#FF6A2B; --s-mid:#C3CBD6; --s-lo:#3A4452;
   --s-up:#38D07F; --s-down:#FF4D5E; --s-vs:#3FA7FF;
-  --t6:#C9A2FF; --t4:#F2C94C; --t3:#D4DAE3; --t2:#D0915F; --t1:#7F8896;
+  --t6:#C9A2FF; --t4:#F2C94C; --t3:#5CB8FF; --t2:#E9EDF2; --t1:#7F8896;
   --s-num:"Barlow Condensed","Noto Sans TC",sans-serif;
   color-scheme:dark;
 }
@@ -41,6 +41,22 @@ body.sc-on .wrap{max-width:1212px}
 
 /* 評分分級色（和完整表格的徽章同一套門檻）*/
 .t6{--tier:var(--t6)}.t4{--tier:var(--t4)}.t3{--tier:var(--t3)}.t2{--tier:var(--t2)}.t1{--tier:var(--t1)}
+
+/* 完整表格的總評徽章也改成同一套：100+ 紫、90+ 金、80+ 藍、70+ 白、以下灰 */
+.ob.t5{--oc:#d2a8ff;--of:linear-gradient(135deg,#f0e0ff 0%,#b47aff 35%,#5a1fb8 70%,#e0c4ff 100%);box-shadow:0 0 10px rgba(170,100,255,.6);
+  background:linear-gradient(135deg,#f3e6ff,#c896ff 45%,#a466ff);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.ob.t3{--oc:#5CB8FF;--of:linear-gradient(135deg,#bfe4ff 0%,#3a9be8 38%,#14508a 70%,#8fd0ff 100%)}
+.ob.t2{--oc:#E9EDF2;--of:linear-gradient(135deg,#ffffff 0%,#c9d0da 38%,#7a828f 70%,#eef1f5 100%)}
+
+/* 傷兵標記：紅底白十字；每日觀察是白底紅十字 */
+.sc-inj{position:absolute;right:-2px;top:-2px;z-index:2;width:16px;height:16px;border-radius:3px;background:#E5293A;box-shadow:0 0 0 2px var(--s-card)}
+.sc-inj::before,.sc-inj::after{content:"";position:absolute;left:50%;top:50%;background:#fff;transform:translate(-50%,-50%)}
+.sc-inj::before{width:10px;height:3px}.sc-inj::after{width:3px;height:10px}
+.sc-inj.dtd{background:#fff}.sc-inj.dtd::before,.sc-inj.dtd::after{background:#E5293A}
+.sc-ftph .sc-inj{right:8px;top:8px;width:22px;height:22px;box-shadow:none}
+.sc-ftph .sc-inj::before{width:14px;height:4px}.sc-ftph .sc-inj::after{width:4px;height:14px}
+.sc-ftrec{font:italic 700 15px/1 var(--s-num);color:var(--s-ink2);letter-spacing:.04em;margin-left:12px;white-space:nowrap}
+.sc-ftrec b{font-size:24px;color:var(--s-ink);margin:0 3px 0 2px;vertical-align:-2px}
 
 /* 置頂：第一隊五張卡（選中時像主機選單：放大＋白框） */
 #scLead{display:grid;grid-template-columns:minmax(0,1fr) 280px;background:var(--s-card);border:1px solid var(--s-line)}
@@ -98,7 +114,8 @@ body:not(.sc-on) .sc-chips{visibility:hidden}
 .sc-head:hover .sc-nm b{color:var(--s-hi)}
 .sc-rk{font:italic 800 26px var(--s-num);color:var(--s-ink3);text-align:center;white-space:nowrap}
 .sc-row.t3 .sc-rk{color:var(--s-ink)}
-.sc-av{width:52px;height:52px;border-radius:50%;background:var(--s-line2);overflow:hidden;border:2px solid var(--tc);display:flex;align-items:center;justify-content:center;font-family:var(--s-num);font-weight:700;color:var(--s-ink3);position:relative}
+.sc-av{width:52px;height:52px;border-radius:50%;background:var(--s-line2);border:2px solid var(--tc);display:flex;align-items:center;justify-content:center;font-family:var(--s-num);font-weight:700;color:var(--s-ink3);position:relative}
+.sc-avc{position:absolute;inset:0;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center}
 .sc-av img{position:absolute;width:74px;max-width:none;left:-13px;top:1px}
 .sc-nm{min-width:0}
 .sc-nm b{display:block;font:italic 700 24px/1.1 var(--s-num);text-transform:uppercase;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
