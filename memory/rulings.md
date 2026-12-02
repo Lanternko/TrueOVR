@@ -770,3 +770,9 @@
   2. 賽中球員 OVR（`e334_ovr_live.py`）預設切換為 **`DEC_40 we40`＋`E336_N0_CAP=1`**：`E334_WE=0.40`（`0.60*z_g + 0.40*z_e`），老將 `0.40*舊卡 + 0.15*T-swap + 0.45*E-335`（`N=0` 老將 `0.45*卡 + 0.15*T + 0.40*E-335` 且僅允許下修、禁反向上調 `E336_N0_CAP=1`；新秀隨分鐘平緩升權；回退旗標 `E336_DEC25=0`、`E334_WE=0.60`、`E336_N0_CAP=0`）。
 - 理由：使用者裁定上線並修正 `Steph < Jimmy Butler` 與 `Zion > Cooper Flagg` 結構誤差（`E-335` `z_e` 過度錨定上季 `epm_pf`＋高齡懲罰，且 `E337` T-swap 僅占 15% 降低對後衛懲罰）。4 季 4,910 場 LOSO `E-337` 在 C0（`0.20867` vs `0.20899`）、C1（`0.20825` vs `0.20853`）、C2（`0.20322` vs `0.20331`，`WinMAE 3.496`）全勝 `E-321` 且 4/4 季全贏；`DEC_40 we40` 在 2025-26 盲測四關全過（`OOS EPM*W 0.7514`、`GameBrier 0.20141`、`2K27 0.8129`、`RimBigsTop30=10`），實測 `2026-12-01` Curry #14 (93.2) > Butler #16 (92.7)、Flagg #20 (91.9) > Zion #22 (90.8)。
 - 影響：`reports/E228-transformer-team-rating/t_lib.py`、`reports/E229-transformer-vs-m0-forward/e229_live.py`、`scripts/actual_blend.py`、`scripts/t_swap_live.py`、`reports/ovr-inseason-2026-27/live/e334_ovr_live.py`、`reports/ovr-inseason-2026-27/live/run_c4_live_rookie.py`。
+
+### R-204 上線球員 `E-344 no_old_live_epm`（移除 ≥26 歲老將年齡懲罰＋接入本季嚴格因果即時 EPM 代理）（2026-12-02）
+- 狀態：有效
+- 裁決：賽中球員滾動序列模型（`e334_ovr_live.py`）由 `E-335` 15 模型切換為 **`E-344 no_old_live_epm`** 15 模型：保留 `<26` 歲成長曲線（`young_z=max(0, 26-age)/4`），完全移除 `≥26` 歲老將年齡與平方懲罰，並在原本的年齡／交互欄位改填只在訓練季擬合的加權 Ridge（`alpha=500`）本季即時 EPM 代理與成長差值（`w_cur*(cur_hat-prior)`、`blended_epm`；回退旗標 `E344_NO_OLD=0` 還原 `E-335`）。
+- 理由：使用者指示上線並要求徹底看真實場上表現而非身分證年齡。2025-26 嚴格盲測下，在 `DEC40_wE40` 口徑上取得全場最低 `GameBrier 0.20137`、最高 `NextRho 0.5055`、最高 `2K27 0.8132`（`OOS EPM*W 0.7499`、`Rim30=10`），同時解決 `2026-12-01` Curry（`#14→#12 94.3`）、KD（`#33→#30 88.2`）低估並守住 Flagg（`#21 91.5 > Zion #25 90.1`）。
+- 影響：`reports/ovr-inseason-2026-27/live/e334_ovr_live.py`、`reports/E344-player-noage-liveepm/no_old_live_epm/weights_prod/`。

@@ -21,6 +21,7 @@ import torch
 ROOT = Path(__file__).resolve().parents[3]
 E334_DIR = ROOT / 'reports/E334-player-super-ens'
 E335_WEIGHTS = ROOT / 'reports/E335-player-structural-fix/weights_prod'
+E344_WEIGHTS = ROOT / 'reports/E344-player-noage-liveepm/no_old_live_epm/weights_prod'
 CACHE_NPZ = E334_DIR / 'e334_live_cache.npz'
 FAM_STATS_JSON = E334_DIR / 'e334_fam_stats.json'
 WEIGHTS_DIR = E335_WEIGHTS if E335_WEIGHTS.is_dir() else (E334_DIR / 'weights_prod')
@@ -31,9 +32,15 @@ ROOK_PRIOR = np.array([9.5, 13.0, 3.0, 1.3, 4.2, 1.0, 0.6, 2.0, 3.0, 1.2, 3.5, -
 _MEMO = {}
 
 
-def _load_resources():
-    if 'ready' in _MEMO:
-        return _MEMO
+def _use_e344() -> bool:
+    return os.environ.get('E344_NO_OLD', '1') != '0' and (E344_WEIGHTS / 'norm_stats.npz').exists()
+
+
+def _load_resources(use_e344: bool | None = None):
+    if use_e344 is None:
+        use_e344 = _use_e344()
+    if use_e344 in _MEMO:
+        return _MEMO[use_e344]
     if str(E334_DIR) not in sys.path:
         sys.path.insert(0, str(E334_DIR))
     import train_e334_prod as E334
@@ -41,7 +48,20 @@ def _load_resources():
     c = np.load(CACHE_NPZ)
     pids = c['pids']
     pid_to_i = {int(p): i for i, p in enumerate(pids)}
-    fam_stats = json.loads(FAM_STATS_JSON.read_text(encoding='utf-8'))
+
+    if use_e344:
+        wdir = E344_WEIGHTS
+        fam_stats = json.loads((wdir / 'fam_stats.json').read_text(encoding='utf-8'))
+        ns = np.load(wdir / 'norm_stats.npz')
+        mu = ns['mu'].astype(np.float32)
+        sd = ns['sd'].astype(np.float32)
+        ridge = json.loads((wdir / 'ridge_live_epm.json').read_text(encoding='utf-8'))
+    else:
+        wdir = WEIGHTS_DIR
+        fam_stats = json.loads(FAM_STATS_JSON.read_text(encoding='utf-8'))
+        mu = c['mu'].astype(np.float32)
+        sd = c['sd'].astype(np.float32)
+        ridge = None
 
     dob = {}
     if DOB_JSON.exists():
@@ -59,15 +79,16 @@ def _load_resources():
         ms = []
         for s in range(5):
             m = E334.make_model(fam, 18, 47, 40)
-            m.load_state_dict(torch.load(WEIGHTS_DIR / f'{fam}_s{s}.pt', map_location='cpu'))
+            m.load_state_dict(torch.load(wdir / f'{fam}_s{s}.pt', map_location='cpu'))
             m.eval()
             ms.append(m)
         models[fam] = ms
 
-    _MEMO.update(
-        ready=True,
-        mu=c['mu'].astype(np.float32),
-        sd=c['sd'].astype(np.float32),
+    entry = dict(
+        use_e344=use_e344,
+        mu=mu,
+        sd=sd,
+        ridge=ridge,
         pid_to_i=pid_to_i,
         prior_vec=c['prior_vec'],
         prior_meta=c['prior_meta'],
@@ -79,7 +100,8 @@ def _load_resources():
         models=models,
         dob=dob,
     )
-    return _MEMO
+    _MEMO[use_e344] = entry
+    return entry
 
 
 def _load_rs(path: Path):
@@ -138,10 +160,11 @@ def apply(merged: list[dict], r1, data26_dir: Path, cutoff: str | None = None, o
     """原地更新 merged 中每位 N>0 球員的 _ovr / ovr / dOVR / e334Bonus。回傳明細 dict 供記錄。"""
     if os.environ.get('E334_OVR', '1') == '0':
         return None
-    if not (CACHE_NPZ.exists() and FAM_STATS_JSON.exists() and WEIGHTS_DIR.is_dir()):
+    use_e344 = _use_e344()
+    if not (CACHE_NPZ.exists() and (use_e344 or (FAM_STATS_JSON.exists() and WEIGHTS_DIR.is_dir()))):
         return None
 
-    res = _load_resources()
+    res = _load_resources(use_e344)
     torch.set_num_threads(min(4, os.cpu_count() or 2))
 
     # 讀本季 2026-27 比賽（嚴格 <= cutoff）
@@ -219,6 +242,8 @@ def apply(merged: list[dict], r1, data26_dir: Path, cutoff: str | None = None, o
     N_act = len(active_rows)
     stat_mat = np.zeros((N_act, 47), dtype=np.float32)
     seq_mat = np.zeros((N_act, 40, 18), dtype=np.float32)
+    cmins = np.zeros(N_act, dtype=np.float32)
+    ages = np.zeros(N_act, dtype=np.float32)
 
     for idx_r, r in enumerate(active_rows):
         pid = int(r['playerId'])
@@ -260,6 +285,8 @@ def apply(merged: list[dict], r1, data26_dir: Path, cutoff: str | None = None, o
             cur_v = prior_vec.copy(); cur_mpg = prior_mpg
 
         age = float(2026 - dob[pid]) if pid in dob else 25.0
+        cmins[idx_r] = c_min
+        ages[idx_r] = age
         a_raw = (age - 25.5) / 4.0
         a_soft = min(a_raw, 2.125) + 0.35 * max(0.0, a_raw - 2.125)
         stat_37 = np.concatenate([
@@ -278,6 +305,21 @@ def apply(merged: list[dict], r1, data26_dir: Path, cutoff: str | None = None, o
             seq_mat[idx_r, off + k, :16] = gv
             seq_mat[idx_r, off + k, 16] = math.log1p(dt_days) / 5.0
             seq_mat[idx_r, off + k, 17] = 1.0
+
+    if use_e344 and res.get('ridge') is not None:
+        rd = res['ridge']
+        young_z = np.maximum(0.0, 26.0 - ages) / 4.0
+        x_box = np.concatenate([stat_mat[:, 14:28], stat_mat[:, 29:30]], axis=1).astype(np.float64)
+        x_std = np.clip((x_box - np.array(rd['x_mu'])) / np.array(rd['x_sd']), -6.0, 6.0)
+        cur_hat = (x_std @ np.array(rd['coef']) + rd['intercept']).astype(np.float32)
+        has_any = (stat_mat[:, 46] > 0.5)
+        mn_raw = np.where(has_any, stat_mat[:, 39] * 5.0, -1.0).astype(np.float32)
+        cur_hat = np.where(cmins > 0.0, cur_hat, mn_raw)
+        w_cur = (cmins / (cmins + 400.0)).astype(np.float32)
+        blended = w_cur * cur_hat + (1.0 - w_cur) * mn_raw
+        stat_mat[:, 34] = young_z.astype(np.float32)
+        stat_mat[:, 35] = np.clip(w_cur * (cur_hat - mn_raw), -8.0, 8.0) / 5.0
+        stat_mat[:, 45] = np.clip(blended, -10.0, 12.0) / 5.0
 
     stat_n = np.clip((stat_mat - res['mu'][None, :]) / res['sd'][None, :], -6.0, 6.0)
     sq_t = torch.from_numpy(seq_mat)
