@@ -2043,7 +2043,7 @@ function five(src){
   const need={G:2,F:2,C:1},out=[],rest=[];
   for(const p of [...src].sort((a,b)=>b.ovr-a.ovr)){const g=grp(p);if(need[g]>0){need[g]--;out.push(p)}else rest.push(p)}
   while(out.length<5&&rest.length)out.push(rest.shift());
-  const o={G:0,F:1,C:2};return out.sort((a,b)=>o[grp(a)]-o[grp(b)]||b.ovr-a.ovr);
+  const o={G:0,F:1,C:2},d={PG:0,SG:1,SF:2,PF:3,C:4},dp=p=>{const v=d[String(p.pos)];return v==null?2:v};return out.sort((a,b)=>o[grp(a)]-o[grp(b)]||dp(a)-dp(b)||b.ovr-a.ovr);
 }
 let leadKey=null;
 function buildLead(team){
