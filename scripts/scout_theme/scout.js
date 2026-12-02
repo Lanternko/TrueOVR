@@ -49,7 +49,7 @@ function spark(p){
   return '<svg class="sc-spark" width="'+w+'" height="'+h+'" role="img" aria-label="近 '+g.length+' 場單場評分">'+g.map((v,i)=>{const bh=Math.max(2,v/mx*h);return '<rect x="'+(i*(bw+3)).toFixed(1)+'" y="'+(h-bh).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+bh.toFixed(1)+'" fill="'+(i===g.length-1?'var(--s-hi)':'var(--s-lo)')+'"/>'}).join('')+'</svg>';
 }
 const eq=(p,fo)=>'<span class="sc-eq'+(fo?' hasfo':'')+'">'+AB.map(([k,n])=>'<span class="'+cls(k,p[k])+(k===fo?' fo':'')+'"><em>'+Math.round(p[k])+'</em><span class="c"><span class="f" style="width:'+pct(p[k])+'%"></span></span><u>'+n+'</u></span>').join('')+'</span>';
-const hbar=(p,[k,n])=>'<div class="sc-hb '+cls(k,p[k])+'"><span>'+n+'</span><b>'+Math.round(p[k])+'</b><div class="t"><div class="f" style="width:'+pct(p[k])+'%"></div><div class="m" style="left:'+pct(L[k].p50)+'%"></div><div class="t99" style="left:'+P99+'%"></div></div></div>';
+const hbar=(p,[k,n])=>'<div class="sc-hb '+cls(k,p[k])+'"><span>'+n+'</span><b>'+(p[k]>=99?'99+':Math.round(p[k]))+'</b><div class="t"><div class="f" style="width:'+pct(p[k])+'%"></div><div class="m" style="left:'+pct(L[k].p50)+'%"></div><div class="t99" style="left:'+P99+'%"></div></div></div>';
 
 function radar(p,v){
   const S=340,c=S/2,R=c-70,n=AB.length;
@@ -70,9 +70,9 @@ function radar(p,v){
 
 /* ---------- 版面 ---------- */
 const mk=(id,cls)=>{const d=document.createElement('div');d.id=id;if(cls)d.className=cls;return d};
-const lead=mk('scLead'),bar=mk('scBar'),legend=mk('scLegend'),listEl=mk('scList'),more=mk('scMore');
+const ttl=mk('scTtl','sc-ttl'),lead=mk('scLead'),bar=mk('scBar'),legend=mk('scLegend'),listEl=mk('scList'),more=mk('scMore');
 const card=document.getElementById('card');
-wrap.insertBefore(lead,card||ctrl);
+wrap.insertBefore(lead,card||ctrl);wrap.insertBefore(ttl,lead);
 const tbox=wrap.querySelector(':scope>.tbox');
 ctrl.after(bar,legend,listEl,more);
 const ms=document.getElementById('modeSeg');
@@ -98,17 +98,24 @@ function five(src){
   return out.sort(posCmp);
 }
 let leadKey=null;
-function buildLead(team){
-  if(leadKey===team)return;leadKey=team;
-  const all=team==='ALL'?P:team==='ROOKIE'?P.filter(p=>RK.has(p.name)):P.filter(p=>tm(p)===team);
+const ZH={PG:'控球後衛',SG:'得分後衛',SF:'小前鋒',PF:'大前鋒',C:'中鋒'};
+function buildLead(team,pos){
+  const key=team+'|'+pos;if(leadKey===key)return;leadKey=key;
+  const base=team==='ALL'?P:team==='ROOKIE'?P.filter(p=>RK.has(p.name)):P.filter(p=>tm(p)===team);
+  const all=pos==='ALL'?base:base.filter(p=>p.pos===pos);
   let src=all.filter(p=>p.gp>=5&&p.min>=12);if(src.length<5)src=all;
   if(!src.length){lead.innerHTML='';return}
-  const fv=five(src),avg=fv.reduce((s,p)=>s+p.ovr,0)/fv.length;
+  /* 全部：第一隊（兩後衛兩前鋒一中鋒）；點了位置：該位置依總評前五，版面不變 */
+  const fv=pos==='ALL'?five(src):[...src].sort((a,b)=>b.ovr-a.ovr).slice(0,5),avg=fv.reduce((s,p)=>s+p.ovr,0)/fv.length;
   const season=(document.querySelector('.mbrand small')||{}).textContent||'';
   const mv=(a,f)=>a.map(x=>'<button type="button" class="sc-mv" data-go="'+E(x.name)+'"><b>'+E(x.name)+'</b>'+f(x)+'</button>').join('');
   const big=k=>x=>'<span class="sc-delta">'+Math.round(x[k])+'</span>';
+  const rv=(k,d)=>x=>'<span class="sc-delta">'+((RL[x.name]||{})[k]||0).toFixed(d)+'</span>';
   let side='';
-  if(hasD){
+  if(team!=='ALL'&&team!=='ROOKIE'){
+    const q=all.filter(x=>(RL[x.name]||{}).gp>0),top=k=>[...q].sort((a,b)=>(RL[b.name][k]||0)-(RL[a.name][k]||0)).slice(0,3);
+    side='<div><h3>前三得分</h3>'+mv(top('pts'),rv('pts',1))+'</div><div><h3>前三出場時間</h3>'+mv(top('mpg'),x=>rv('mpg',1)(x).replace('</span>',' 分鐘</span>'))+'</div>';
+  }else if(hasD){
     let q=all.filter(x=>x.gp>=5&&x.min>=15);if(q.length<6)q=all.filter(x=>x.gp>=1);
     const ups=[...q].sort((a,b)=>b.dovr-a.dovr).slice(0,3),dns=[...q].sort((a,b)=>a.dovr-b.dovr).filter(x=>!ups.includes(x)).slice(0,3);
     side='<div><h3>比季前進步最多</h3>'+mv(ups,x=>delta(x.dovr))+'</div><div><h3>比季前退步最多</h3>'+mv(dns,x=>delta(x.dovr))+'</div>';
@@ -117,10 +124,10 @@ function buildLead(team){
   }
   const cardH=p=>{const nm=p.name.split(' '),first=nm.length>1?nm[0]:'',last=nm.length>1?nm.slice(1).join(' '):p.name,o=p.ovr.toFixed(1).split('.');
     return '<button type="button" class="sc-ft" data-go="'+E(p.name)+'" style="--tc:'+tc(p)+'">'
-      +'<span class="sc-ftph"><span class="sc-ftpos">'+GN[grp(p)]+'</span>'+injI(p)+'<span class="sc-ftini">'+ini(p)+'</span>'+face(p)+'</span>'
+      +'<span class="sc-ftph"><span class="sc-ftpos">'+(pos==='ALL'?GN[grp(p)]:'第 '+(fv.indexOf(p)+1)+' 名')+'</span>'+injI(p)+'<span class="sc-ftini">'+ini(p)+'</span>'+face(p)+'</span>'
       +'<span class="sc-ftnm'+(last.length>11?' lg':'')+'">'+(first?'<small>'+E(first)+'</small>':'')+E(last)+'</span>'
       +'<span class="sc-ftft"><span class="sc-ftmeta">'+E(tm(p))+' · '+E(p.pos)+'</span><span class="sc-ftov '+tier(p.ovr)+'">'+o[0]+'<small>.'+o[1]+'</small></span></span></button>'};
-  lead.innerHTML='<div class="sc-ftwrap"><div class="sc-fthd"><span><span class="sc-kick"><i></i>'+E(season)+' '+(team==='ALL'?'聯盟':team==='ROOKIE'?'新秀':E(team)+' ')+'第一隊</span>'
+  lead.innerHTML='<div class="sc-ftwrap"><div class="sc-fthd"><span><span class="sc-kick"><i></i>'+E(season)+' '+(team==='ALL'?'聯盟':team==='ROOKIE'?'新秀':E(team)+' ')+(pos==='ALL'?'第一隊':(ZH[pos]||E(pos))+'前 '+fv.length+' 名')+'</span>'
     +(REC[team]?'<span class="sc-ftrec"><b>'+REC[team][0]+'</b>勝<b>'+REC[team][1]+'</b>敗</span>':'')+'</span>'
     +'<span class="sc-ftavg">平均總評 <b class="'+tier(avg)+'">'+avg.toFixed(1)+'</b></span></div>'
     +'<div class="sc-ftrow">'+fv.map(cardH).join('')+'</div></div>'
@@ -172,8 +179,9 @@ function draw(){
   document.body.classList.toggle('sc-on',mode==='report');
   bar.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===mode)));
   bar.querySelectorAll('[data-sty]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sty===st.sort&&!st.asc)));
-  lead.hidden=!(st.pos==='ALL'&&!String(st.q||'').trim());
-  if(!lead.hidden)buildLead(st.rk?'ROOKIE':(st.team||'ALL'));
+  const tt=st.rk?'新秀':st.team&&st.team!=='ALL'?st.team+' 球員':'球員';if(ttl.textContent!==tt)ttl.textContent=tt;ttl.hidden=mode!=='report';
+  lead.hidden=!!String(st.q||'').trim();
+  if(!lead.hidden)buildLead(st.rk?'ROOKIE':(st.team||'ALL'),st.pos||'ALL');
   if(mode!=='report')return;
   arr=list();
   const oi=open?arr.findIndex(p=>p.name===open):-1;

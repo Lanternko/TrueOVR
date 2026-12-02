@@ -359,3 +359,18 @@ input[type=search]:focus{box-shadow:0 0 0 2px rgba(255,255,255,.5)}
   .sc-head .sc-eq{padding-left:0;gap:4px}
   .sc-eq em{font-size:16px}.sc-eq u{font-size:11px}
 }
+
+/* 舊版風格稿眉頭與底色（2026-12-03）：字標 TRUEOVR、透明眉頭、柔光底；能力數字靠右、細線在下 */
+body{background:radial-gradient(ellipse 70% 55% at 68% 22%,#2B2F35 0%,#181B1F 52%,#0D0F12 100%) fixed #0D0F12!important}
+.mast{background:rgba(13,15,18,.55)!important;border-bottom-color:transparent!important;backdrop-filter:blur(8px)}
+.mast .mlogo{display:none!important}
+.mbrand b{font-family:var(--s-num)!important;font-weight:700!important;font-size:28px!important;letter-spacing:.02em!important;text-transform:uppercase}
+.mbrand small{font-family:var(--s-num)!important;font-weight:600!important}
+.sc-ttl{font:700 40px/1 var(--s-num);letter-spacing:.02em;margin:22px 0 4px;color:#fff}
+.sc-nm b{font-family:"Barlow","Noto Sans TC",sans-serif!important;font-weight:600!important;letter-spacing:0!important}
+#scLead,.sc-row,.sc-side{backdrop-filter:none}
+.sc-hb{grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto 3px;row-gap:5px;height:auto!important;padding:5px 0 7px}
+.sc-hb>span{font:700 15px var(--s-num);letter-spacing:.05em}
+.sc-hb b{font-size:19px!important}
+.sc-hb .t{grid-column:1/-1;grid-row:2}
+@media (max-width:640px){.sc-ttl{font-size:32px;margin:14px 0 2px}.mbrand b{font-size:24px!important}}
