@@ -778,7 +778,15 @@
 - 影響：`reports/ovr-inseason-2026-27/live/e334_ovr_live.py`、`reports/E344-player-noage-liveepm/no_old_live_epm/weights_prod/`。
 
 ### R-205 上線球員 `E-347`（52 欄動態即時 EPM 張量＋四家族 20 模型）（2026-12-03）
-- 狀態：有效
+- 狀態：有效（已被 R-206 升級取代）
 - 裁決：賽中球員滾動序列模型（`e334_ovr_live.py`）由 `E-344` 15 模型升級為 **`E-347` 52 欄四家族 20 模型**（`DecayResNet`/`DecaySwiGLU`/`DecayTCNMix`/`DecayAttnNet` × 5 seeds）：直接用訓練內擬合的三頭加權 Ridge（`O/D/net`）即時 EPM 代理隨本季上場分鐘 `w_cur=min/(min+350)` 平滑取代並淡出靜態先驗、僅留 `<26` 歲成長曲線（回退旗標 `E347_FULL52=0` 還原 `E-344`，`E344_NO_OLD=0` 還原 `E-335`）。
 - 理由：使用者指示上線並拒絕半成品。2025-26 盲測下 `DEC40_wE40` 達 `GameBrier 0.20135` 歷史新低（`OOS EPM*W 0.7504`、`NextRho 0.5053`、`2K27 0.8123`、`Rim30=10`），2026-27 本季前向 `prod26_epm` 全面勝過 `E-344`（`NextRho 0.4176→0.4239`、`Fut5Rho 0.5223→0.5303`、`GameBrier 0.20231→0.20210`）；`2026-12-01` Cooper Flagg `#21→#18 (92.4)`、Curry `#13 (94.1)`、LeBron `#33→#30 (88.4)`。
 - 影響：`reports/ovr-inseason-2026-27/live/e334_ovr_live.py`、`reports/E347-player-full-rebuild/weights_prod/`。
+
+### R-206 上線球員 `E-348`（62 欄嚴格因果滾動 PBP Stint RAPM + On/Off 四家族 20 模型）（2026-12-03）
+- 狀態：有效
+- 裁決：
+  1. 賽中球員滾動序列模型（`e334_ovr_live.py`）由 `E-347` 升級為 **`E-348` 62 欄四家族 20 模型**（`DecayResNet`/`DecaySwiGLU`/`DecayTCNMix`/`DecayAttnNet` × 5 seeds）：保留 `E-347` 52 欄結構，再於 `apply()` 即時依 `GAME_DATE <= cutoff` 嚴格因果求解當季 PBP Stint RAPM（`O/D/net`、`λ=3000`）與收縮 On/Off（`k=300`）及非盒分殘差 `rapm_net - live_box_net` 共 10 欄接上 `[52:62]`（回退旗標 `E348_RAPM62=0` 還原 `E-347`，`E347_FULL52=0` 還原 `E-344`，`E344_NO_OLD=0` 還原 `E-335`）。
+  2. 球隊端依 `E-349` 實證結果（4 季 LOSO 0/4 季退步，C0 `0.20867→0.21913`）維持 **`E337-4FAM`** 不變。
+- 理由：方向 Y 雙卡 5090 實證後使用者核可上線。`E-348` 13 季因果滾動 stint 表 `match_rate=1.0000`、25-26 季末對自製 EPM Spearman=`0.7555`；2025-26 嚴格盲測 `DEC40_wE40` 下 `OOS EPM*W 0.7504→0.7534`、`NextRho 0.5053→0.5061`、`Fut5Rho 0.6567→0.6577`、`Rim30 10→11`、`GameBrier 0.20135`（純模型 `RAW_wE60` `0.19975→0.19950`）、平滑度 `|ΔOVR| 0.19/1.01`；2026-27 本季前向 `prod26` 三口徑 `GameBrier` 全面大幅下降（`epm 0.20210→0.20074`、`wE40 0.20623→0.20535`、`wE60 0.20267→0.20146`）；實戰 `2026-12-02` Curry `#13 93.9 → #10 95.3`。
+- 影響：`reports/ovr-inseason-2026-27/live/e334_ovr_live.py`、`reports/E348-player-rolling-rapm/weights_prod/`。

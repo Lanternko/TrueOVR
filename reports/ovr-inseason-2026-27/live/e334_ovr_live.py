@@ -24,6 +24,9 @@ E335_WEIGHTS = ROOT / 'reports/E335-player-structural-fix/weights_prod'
 E344_WEIGHTS = ROOT / 'reports/E344-player-noage-liveepm/no_old_live_epm/weights_prod'
 E347_DIR = ROOT / 'reports/E347-player-full-rebuild'
 E347_WEIGHTS = E347_DIR / 'weights_prod'
+E348_DIR = ROOT / 'reports/E348-player-rolling-rapm'
+E348_WEIGHTS = E348_DIR / 'weights_prod'
+STINTS_26 = ROOT / 'reports/defense-seventh/2026-27/stints/stints.jsonl'
 CACHE_NPZ = E334_DIR / 'e334_live_cache.npz'
 FAM_STATS_JSON = E334_DIR / 'e334_fam_stats.json'
 WEIGHTS_DIR = E335_WEIGHTS if E335_WEIGHTS.is_dir() else (E334_DIR / 'weights_prod')
@@ -32,9 +35,12 @@ DOB_JSON = ROOT / 'data/defense-seventh/2026-27/birthdates.json'
 ROOK_PRIOR = np.array([9.5, 13.0, 3.0, 1.3, 4.2, 1.0, 0.6, 2.0, 3.0, 1.2, 3.5, -1.5, -1.0, 0.54], dtype=np.float32)
 
 _MEMO = {}
+_STINT_CACHE = {}
 
 
 def _model_mode() -> str:
+    if os.environ.get('E348_RAPM62', '1') != '0' and (E348_WEIGHTS / 'norm_stats.npz').exists():
+        return 'e348'
     if os.environ.get('E347_FULL52', '1') != '0' and (E347_WEIGHTS / 'norm_stats.npz').exists():
         return 'e347'
     if os.environ.get('E344_NO_OLD', '1') != '0' and (E344_WEIGHTS / 'norm_stats.npz').exists():
@@ -47,13 +53,13 @@ def _load_resources(mode: str | None = None):
         mode = _model_mode()
     if mode in _MEMO:
         return _MEMO[mode]
-    if mode == 'e347':
+    if mode in ('e347', 'e348'):
         if str(E347_DIR) not in sys.path:
             sys.path.insert(0, str(E347_DIR))
         import train_ea as MDEF
-        wdir = E347_WEIGHTS
+        wdir = E348_WEIGHTS if mode == 'e348' else E347_WEIGHTS
         fams = ['DecayResNet', 'DecaySwiGLU', 'DecayTCNMix', 'DecayAttnNet']
-        stat_dim = 52
+        stat_dim = 62 if mode == 'e348' else 52
     else:
         if str(E334_DIR) not in sys.path:
             sys.path.insert(0, str(E334_DIR))
@@ -65,7 +71,7 @@ def _load_resources(mode: str | None = None):
     pids = c['pids']
     pid_to_i = {int(p): i for i, p in enumerate(pids)}
 
-    if mode == 'e347':
+    if mode in ('e347', 'e348'):
         fam_stats = json.loads((wdir / 'fam_stats.json').read_text(encoding='utf-8'))
         ns = np.load(wdir / 'norm_stats.npz')
         mu = ns['mu'].astype(np.float32)
@@ -177,12 +183,142 @@ def _load_causal_tswap(out_dir: Path | None, cutoff: str | None) -> dict[int, fl
         return {}
 
 
+def _compute_live_stint_rapm(gid_to_date: dict[int, str], cutoff: str | None) -> dict[int, dict[str, float]]:
+    """Strictly causal within-season Stint RAPM (lam=3000) + shrunk On/Off (k=300) for <= cutoff."""
+    if not STINTS_26.exists():
+        return {}
+    cache_key = (cutoff or '', STINTS_26.stat().st_mtime_ns, len(gid_to_date))
+    if cache_key in _STINT_CACHE:
+        return _STINT_CACHE[cache_key]
+
+    obs = []
+    pids_set: set[int] = set()
+    with open(STINTS_26, encoding='utf-8') as f:
+        for line in f:
+            s = json.loads(line)
+            if s.get('seconds', 0) <= 0 or len(s.get('teams', [])) != 2:
+                continue
+            gid_int = int(str(s['id']).lstrip('0') or '0')
+            gdate = gid_to_date.get(gid_int)
+            if gdate is None or (cutoff is not None and gdate > cutoff):
+                continue
+            for d in (0, 1):
+                defense = s['teams'][d]
+                offense = s['teams'][1 - d]
+                poss = float(defense.get('defensivePossessions') or 0.0)
+                if poss <= 0.0:
+                    continue
+                op = [int(x) for x in offense['players']]
+                dp = [int(x) for x in defense['players']]
+                pts = float(defense['opponent']['points'])
+                ot = int(offense['teamId'])
+                dt = int(defense['teamId'])
+                obs.append((op, dp, pts, poss, ot, dt))
+                pids_set.update(op)
+                pids_set.update(dp)
+
+    if not obs or not pids_set:
+        _STINT_CACHE[cache_key] = {}
+        return {}
+
+    pids = sorted(pids_set)
+    P = len(pids)
+    K = 2 * P
+    index = {pid: i for i, pid in enumerate(pids)}
+    XtX = np.zeros((K + 1, K + 1), dtype=np.float64)
+    Xty = np.zeros(K + 1, dtype=np.float64)
+    stint_poss = np.zeros(P, dtype=np.float64)
+    team_acc = defaultdict(lambda: [0.0, 0.0, 0.0, 0.0])
+    on_acc = defaultdict(lambda: [0.0, 0.0, 0.0, 0.0])
+    tot_pts = 0.0
+    tot_poss = 0.0
+
+    for op, dp, pts, poss, ot, dt in obs:
+        y = 100.0 * pts / poss
+        cols = [K] + [index[p] for p in op] + [P + index[p] for p in dp]
+        sign = np.array([1.0] + [1.0] * len(op) + [-1.0] * len(dp), dtype=np.float64)
+        XtX[np.ix_(cols, cols)] += poss * np.outer(sign, sign)
+        Xty[cols] += poss * y * sign
+
+        tot_pts += pts
+        tot_poss += poss
+        ta_o = team_acc[ot]; ta_o[0] += pts; ta_o[1] += poss
+        ta_d = team_acc[dt]; ta_d[2] += pts; ta_d[3] += poss
+        for p in op:
+            stint_poss[index[p]] += poss
+            oa = on_acc[(ot, p)]; oa[0] += pts; oa[1] += poss
+        for p in dp:
+            stint_poss[index[p]] += poss
+            oa = on_acc[(dt, p)]; oa[2] += pts; oa[3] += poss
+
+    if tot_poss <= 0.0:
+        _STINT_CACHE[cache_key] = {}
+        return {}
+
+    idx_k = np.arange(K)
+    XtX[idx_k, idx_k] += 3000.0
+    b = np.linalg.solve(XtX, Xty)
+    rO = b[:P]
+    rD = b[P:K]
+    rN = rO + rD
+
+    lg_ortg = 100.0 * tot_pts / tot_poss
+    agg = defaultdict(lambda: [0.0, 0.0, 0.0, 0.0, 0.0])
+    for (tid, pid), o in on_acc.items():
+        on_op, on_opp, on_dp, on_dpp = o
+        on_tot = on_opp + on_dpp
+        if on_tot <= 0 or on_opp <= 0 or on_dpp <= 0:
+            continue
+        t = team_acc[tid]
+        off_op = t[0] - on_op; off_opp = t[1] - on_opp
+        off_dp = t[2] - on_dp; off_dpp = t[3] - on_dpp
+        on_ortg = 100.0 * on_op / on_opp
+        on_drtg = 100.0 * on_dp / on_dpp
+        on_net = on_ortg - on_drtg
+        if off_opp > 0 and off_dpp > 0:
+            off_net = 100.0 * off_op / off_opp - 100.0 * off_dp / off_dpp
+            onoff = on_net - off_net
+        else:
+            onoff = 0.0
+        a = agg[pid]
+        a[0] += on_tot
+        a[1] += on_tot * on_net
+        a[2] += on_tot * onoff
+        a[3] += on_tot * (on_ortg - lg_ortg)
+        a[4] += on_tot * (lg_ortg - on_drtg)
+
+    out: dict[int, dict[str, float]] = {}
+    for i, pid in enumerate(pids):
+        a = agg.get(pid)
+        if a is not None and a[0] > 0:
+            tot = a[0]
+            w = tot / (tot + 300.0)
+            on_n = w * (a[1] / tot)
+            oo_n = w * (a[2] / tot)
+            o_o = w * (a[3] / tot)
+            o_d = w * (a[4] / tot)
+        else:
+            on_n = oo_n = o_o = o_d = 0.0
+        out[pid] = {
+            'rapm_O': float(rO[i]),
+            'rapm_D': float(rD[i]),
+            'rapm_net': float(rN[i]),
+            'on_net_s': float(on_n),
+            'onoff_net_s': float(oo_n),
+            'on_ortg_rel_s': float(o_o),
+            'on_drtg_rel_s': float(o_d),
+            'stint_poss': float(stint_poss[i]),
+        }
+    _STINT_CACHE[cache_key] = out
+    return out
+
+
 def apply(merged: list[dict], r1, data26_dir: Path, cutoff: str | None = None, out_dir: Path | None = None) -> dict | None:
     """原地更新 merged 中每位 N>0 球員的 _ovr / ovr / dOVR / e334Bonus。回傳明細 dict 供記錄。"""
     if os.environ.get('E334_OVR', '1') == '0':
         return None
     mode = _model_mode()
-    if not (CACHE_NPZ.exists() and (mode in ('e347', 'e344') or (FAM_STATS_JSON.exists() and WEIGHTS_DIR.is_dir()))):
+    if not (CACHE_NPZ.exists() and (mode in ('e348', 'e347', 'e344') or (FAM_STATS_JSON.exists() and WEIGHTS_DIR.is_dir()))):
         return None
 
     res = _load_resources(mode)
@@ -225,10 +361,13 @@ def apply(merged: list[dict], r1, data26_dir: Path, cutoff: str | None = None, o
             opp_of[(gid, tids[0])] = tids[1]; opp_of[(gid, tids[1])] = tids[0]
 
     by_pid = defaultdict(list)
+    gid_to_date: dict[int, str] = {}
     for r in prows:
         dstr = str(r['GAME_DATE'])[:10]
         if cutoff and dstr > cutoff:
             continue
+        gid_int = int(str(r['GAME_ID']).lstrip('0') or '0')
+        gid_to_date[gid_int] = dstr
         mn = _parse_min(r.get('MIN'))
         if mn <= 0:
             continue
@@ -327,7 +466,7 @@ def apply(merged: list[dict], r1, data26_dir: Path, cutoff: str | None = None, o
             seq_mat[idx_r, off + k, 16] = math.log1p(dt_days) / 5.0
             seq_mat[idx_r, off + k, 17] = 1.0
 
-    if mode == 'e347' and res.get('ridge') is not None:
+    if mode in ('e347', 'e348') and res.get('ridge') is not None:
         rd = res['ridge']
         young_z = np.maximum(0.0, 26.0 - ages) / 4.0
         has_any = (stat_mat[:, 46] > 0.5)
@@ -352,7 +491,8 @@ def apply(merged: list[dict], r1, data26_dir: Path, cutoff: str | None = None, o
         bD = w_cur * hats['D'] + fade * pD
         bN = w_cur * hats['net'] + fade * pN
 
-        stat_use = np.zeros((N_act, 52), dtype=np.float32)
+        n_cols = 62 if mode == 'e348' else 52
+        stat_use = np.zeros((N_act, n_cols), dtype=np.float32)
         stat_use[:, :34] = stat_mat[:, :34]
         stat_use[:, 34] = young_z
         stat_use[:, 35] = stat_mat[:, 36]
@@ -372,6 +512,25 @@ def apply(merged: list[dict], r1, data26_dir: Path, cutoff: str | None = None, o
         stat_use[:, 49] = (trend * fade) / 5.0
         stat_use[:, 50] = (mx_n * fade) / 5.0
         stat_use[:, 51] = w_cur
+
+        if mode == 'e348':
+            live_rapm = _compute_live_stint_rapm(gid_to_date, cutoff)
+            for i_row, r_act in enumerate(active_rows):
+                rec = live_rapm.get(int(r_act['playerId']))
+                if rec is None:
+                    continue
+                s_poss = float(rec['stint_poss'])
+                has_s = 1.0 if s_poss >= 30.0 else 0.0
+                stat_use[i_row, 52] = has_s * np.clip(rec['rapm_O'], -8.0, 10.0) / 5.0
+                stat_use[i_row, 53] = has_s * np.clip(rec['rapm_D'], -8.0, 10.0) / 5.0
+                stat_use[i_row, 54] = has_s * np.clip(rec['rapm_net'], -10.0, 12.0) / 5.0
+                stat_use[i_row, 55] = has_s * np.clip(rec['on_net_s'], -25.0, 25.0) / 10.0
+                stat_use[i_row, 56] = has_s * np.clip(rec['onoff_net_s'], -25.0, 25.0) / 10.0
+                stat_use[i_row, 57] = has_s * np.clip(rec['on_ortg_rel_s'], -20.0, 20.0) / 10.0
+                stat_use[i_row, 58] = has_s * np.clip(rec['on_drtg_rel_s'], -20.0, 20.0) / 10.0
+                stat_use[i_row, 59] = has_s * np.clip(rec['rapm_net'] - hats['net'][i_row], -10.0, 10.0) / 5.0
+                stat_use[i_row, 60] = math.log1p(max(0.0, s_poss)) / 9.0
+                stat_use[i_row, 61] = has_s
     elif mode == 'e344' and res.get('ridge') is not None:
         rd = res['ridge']
         young_z = np.maximum(0.0, 26.0 - ages) / 4.0

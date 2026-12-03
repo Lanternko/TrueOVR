@@ -2977,4 +2977,19 @@
   - **2025-26 嚴格盲測**：`blind25_epm` `EPM_Rho 0.8762`（勝 `E-344` `0.8726`）、`GameBrier 0.20006`；`DEC40_wE40` 口徑下 `OOS EPM*W 0.7504`（勝 `E-344 0.7499`）、**`GameBrier 0.20135` 創混合口徑歷史新低**（vs `0.20137`）、`NextRho 0.5053`、`2K27 0.8123`、`Rim30=10`。
   - **2026-27 本季前向 `prod26`（n=6,013）**：`prod26_epm` 全面勝過 `E-344`（`NextRho 0.4176 → 0.4239`、`Fut5Rho 0.5223 → 0.5303`、`GameBrier 0.20231 → 0.20210`）。
   - **2026-12-01 實戰預覽**：Cooper Flagg 進一步升至 **`#18 (92.4, mdl 97.4)`**（vs `E-344 #21 91.5`）、LeBron `#33→#30 (88.4)`、Curry `#13 (94.1)`、Kawhi 小幅下修 `102.0→101.5`（`mdl 107.7→106.6`，因 `cseq` 前 38 場仍是上季強勢末段）。
-- 狀態：完成（20 個權重與 `ridge_live_epm_3head.json` 已下載至 `reports/E347-player-full-rebuild/weights_prod/`，待使用者確認是否從 `E-344` 升級為 `E-347` 正式上線）。
+- 狀態：完成（`R-205` 已上線 `trueovr.com`，回退 `E347_FULL52=0`）。
+
+## E-348 球員 62 欄嚴格因果滾動 PBP Stint RAPM + On/Off（`gpu5090-3`）（2026-12-03）
+- 問題：現有 `E-347` 球員張量雖有動態 box→EPM 代理，卻完全看不到真實場上 Play-by-Play Stint RAPM 與無球重力（On/Off）。在嚴格零洩漏（只用 `stint_date < game_date` 的當季累積 stints 求解）下，將 10 欄滾動 PBP Stint RAPM（`O/D/net`）、收縮 On/Off（`k=300`）與非盒分殘差 `rapm_net - live_box_net` 接入 62 欄四家族 20 模型，檢驗盲測與實戰表現。
+- 做法：`reports/E348-player-rolling-rapm/build_rolling_rapm.py` 逐日增量組裝 `XtX / Xty`（`λ=3000`）產出 13 季 `(314032, 8)` `rolling_rapm_table.npz`（11 個有 `stints.jsonl` 季皆 `skipped=0`、`2025-26` 季末與 `epm_2025-26.csv` Spearman=`0.7555`、`N=452`、`match_rate=1.0000`）；`train_e348.py` 在 `gpu5090-3` 訓練 `blind25`（5 seeds × 4 家族=20 模型）與 `prod26`（20 模型），`eval_e348.py` 盲測驗收。
+- 結果：
+  - **2025-26 嚴格盲測**：`RAW_wE60` `OOS EPM*W 0.7306 → 0.7386`（`+0.0080`）、`GameBrier 0.19975 → 0.19950`；`DEC40_wE40` 口徑下 `OOS EPM*W 0.7504 → 0.7534`、`GameBrier 0.20135`（平）、`NextRho 0.5053 → 0.5061`、`Fut5Rho 0.6567 → 0.6577`、`Rim30 10 → 11`、`2K27 0.8123 → 0.8085`（微降係因 2K 偏盒分而 RAPM/OnOff 偏真實牽制）、平滑度 `|ΔOVR| Med/P95 = 0.19 / 1.01`（合規 `≤0.8 / ≤2.5`）。
+  - **2026-27 前向盲測 `prod26`（n=6,013）全項跳升**：`epm` 頭 `GameBrier 0.20210 → 0.20074`（**`-0.00136`**）、`NextRho 0.4239 → 0.4268`、`Fut5Rho 0.5303 → 0.5341`；`wE40` `GameBrier 0.20623 → 0.20535`（`-0.00088`）；`wE60` `GameBrier 0.20267 → 0.20146`（`-0.00121`）。
+  - **2026-12-01 實戰預覽**：Curry 從 `#13 94.1 (mdl 92.3)` → **`#10 95.5 (mdl 95.3)`**（真實 `+2.34 RAPM / +15.20 OnOff` 生效）、Chet `#17 92.5 → #14 92.8`，前六不變（Wemby #1 114.8 / Giannis #2 109.1 / Jokić #3 107.4 / Luka #4 106.7 / SGA #5 106.5 / Kawhi #6 101.5），Flagg `#19 92.3 > Zion #23 90.8`。
+- 狀態：完成（**已依 `R-206` 正式上線 `trueovr.com`**，回退 `E348_RAPM62=0`；20 個權重存於 `reports/E348-player-rolling-rapm/weights_prod/`）。
+
+## E-349 球隊 51 欄加入 PBP Stint RAPM + On/Off 四季 LOSO（`gpu5090`）（2026-12-03）
+- 問題：測試將前季全季 PBP Stint RAPM（`O/D/net`）與收縮 On/Off 共 7 欄（季內 z-score）追加進 `E337` 球隊 44 欄（變 51 欄），重跑 4 季 4,910 場 LOSO（160 模型）是否超越 `E337-4FAM`。
+- 做法：`reports/E349-team-stint-rapm-loso/e349_loso_run.py` + `season_stint_rapm.json`（`gpu5090`），`eval_e349.py` 對照 `E-337`。
+- 結果：**4 季全敗（0/4 季）大幅退步**：C0 Brier `0.20867 → 0.21913`（`+0.01046`）、Acc `67.68% → 64.95%`、WinMAE `5.735 → 7.003`；C1 `0.20825 → 0.21854`；C2(+Ortho) `0.20379 → 0.20814`（`+0.00435`）；即使排除缺 `2021-22 stints` 的 `2022-23` 只看後三季（100% prior 覆蓋），C0 仍 `0.20395 → 0.21645`、C2 `0.19884 → 0.20370`。主因是前季同隊陣容共線性極高的 `on_net/rapm` 在球隊對位學習中把前季團隊強弱重複歸因給隊員並稀釋可跨隊遷移的 26 欄個人追蹤技戰術特徵。
+- 狀態：**不採用**（球隊端維持 `E337-4FAM` 不動；PBP Stint RAPM + On/Off 僅用於球員線 `E-348`）。

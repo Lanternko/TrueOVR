@@ -3,10 +3,11 @@
 只記「目前狀態」，每次收工整份覆寫，不往下追加日期段。每條最多兩行，細節寫進 findings／experiments／rulings 或報告檔，這裡只放 ID 與路徑。UI 小改不進本檔（看 git log）。舊版全文在 `archive/`（最近一份 `handoff-2026-11-09-full.md`）。
 **多個 session 同時改本檔與工作樹**：覆寫前先重讀一次，只改自己負責的條目。
 
-- **更新**：12-03 上線 `E-347`（`R-205`，52 欄動態即時 `O/D/net EPM`＋四家族 20 模型）；12-02 上線 `E-344`（`R-204`）、`E337-4FAM`＋`DEC_40`（`R-203`）、`E-345` 單項體檢、完成 `E-346`（維持 `E337` 球隊）；更早見 git log。
+- **更新**：12-03 上線 **`E-348`（`R-206`**, 62 欄因果滾動 PBP Stint RAPM + On/Off 四家族 20 模型）並結案 `E-349`（不採用，球隊維持 `E337`）；稍早上線 `E-347`（`R-205`）；12-02 上線 `E-344`（`R-204`）、`E337-4FAM`＋`DEC_40`（`R-203`）；更早見 git log。
 
 ## 目前基準（線上）
-- **球隊 `E337-4FAM`（40 權重＋賽程校準）＋球員 `E-347` 52 欄四家族 20 模型＋`DEC_40 we40`（`40%卡+15%T+45%E347`）**（12-03，R-201～R-205，未稽核）：球隊 4 季 LOSO C0 `0.20867`／C2 `0.20322`（回退 `T_WEIGHTS=E333-4FAM`、`SCHED_CALIB=0`、`MULTI_PRIOR=0`）。球員 `e334_ovr_live.py` 用 `E-347`（三頭即時 EPM 代理淡出靜態先驗＋`DecayAttnNet`、`GameBrier 0.20135`、`2K27 0.8123`；回退 `E347_FULL52=0`、`E344_NO_OLD=0`、`E336_DEC25=0`、`E334_WE=0.60`、`E336_N0_CAP=0`、`E334_OVR=0`）。新秀補欄（`ROOKIE_FILL=0`）。契約 `memory/research_contract.md`、閉環 `memory/closed_directions.md`。
+- **球隊 `E337-4FAM`（40 權重＋賽程校準）＋球員 `E-348` 62 欄四家族 20 模型＋`DEC_40 we40`（`40%卡+15%T+45%E348`）**（12-03，R-201～R-206，未稽核）：球隊 4 季 LOSO C0 `0.20867`／C2 `0.20322`（回退 `T_WEIGHTS=E333-4FAM`、`SCHED_CALIB=0`、`MULTI_PRIOR=0`）。球員 `e334_ovr_live.py` 用 `E-348`（52 欄＋即時因果滾動 Stint RAPM `O/D/net`＋收縮 On/Off＋非盒分殘差，`EPM*W 0.7534`、26-27 `epm GameBrier 0.20074`；回退 `E348_RAPM62=0`、`E347_FULL52=0`、`E344_NO_OLD=0`、`E336_DEC25=0`、`E334_WE=0.60`、`E336_N0_CAP=0`、`E334_OVR=0`）。新秀補欄（`ROOKIE_FILL=0`）。契約 `memory/research_contract.md`、閉環 `memory/closed_directions.md`。
+- **E-349 球隊 Stint RAPM（12-03）**：`E337 + 7 PBP Stint RAPM/OnOff` 4 季 4,910 場 LOSO 全敗（0/4 季，C0 `0.21913`）不採用；`reports/E349-team-stint-rapm-loso/`。
 - **E-345／E-346 單項後續**：球隊維持 `E337`（`E-346` C0 `0.20876` 未勝）；若清面板 P0（`long`/`mid`/`onBall`）改往卡片主鏈與顯示層。`reports/E345-attr-audit/`、`reports/E346-clean-attrs-loso/`。
 - **RIM 加蓋帽 RG**（11-23，R-196）：有效蓋帽扣干擾，只顯示；回退 `RIM_RG=0`＝D30。
 - **card／inseason 0.3.0 / 0.2.15**（R-191、E-310）：CRT＋PNR 合併放 creation 欄，RAPM 殘差加權進 OVR；回退 `E310=0`、`CRTPNR=0`。
