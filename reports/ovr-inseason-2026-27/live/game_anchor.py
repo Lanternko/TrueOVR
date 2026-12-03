@@ -57,7 +57,7 @@ def series():
     return out, last, len(gids)
 
 
-def term(games, asof, played):
+def term(games, asof, played, b0_scale=1.0):
     """一個人的 (A, β, n, gap)；沒有比賽回 None。"""
     if not games:
         return None
@@ -68,17 +68,17 @@ def term(games, asof, played):
     n = sw / 36.0
     fade = min(1.0, max(0.0, (GAMES_SEASON - played) / (FADE_FRAC * GAMES_SEASON)))
     gap = (date.fromisoformat(asof) - date.fromisoformat(games[-1][0])).days
-    beta = B0 * n / (n + N_PRIOR) * fade * 0.5 ** (max(0, gap - GAP_FREE) / GAP_HALF)
+    beta = (B0 * b0_scale) * n / (n + N_PRIOR) * fade * 0.5 ** (max(0, gap - GAP_FREE) / GAP_HALF)
     return A, beta, n, gap
 
 
-def apply(rows, r1):
-    """rows＝寫 ranking.csv 前的合併列（老將＋新秀，已含 mixBonus）。原地改 _ovr／ovr／dOVR，加 formBonus；回傳 (明細 {pid: …}, meta)。"""
+def apply(rows, r1, b0_scale=1.0):
+    """rows＝寫 ranking.csv 前的合併列（老將＋新秀，已含 mixBonus，或含 E-334/E-352 底盤）。原地改 _ovr／ovr／dOVR，加 formBonus；回傳 (明細 {pid: …}, meta)。"""
     games, asof, played = series()
     detail = {}
     for r in rows:
         pid = int(r['playerId'])
-        tm = term(games.get(pid), asof, played)
+        tm = term(games.get(pid), asof, played, b0_scale=b0_scale)
         if tm is None:
             r['formBonus'] = 0.0
             continue
@@ -95,7 +95,7 @@ def apply(rows, r1):
                             'form': round(f, 3), 'games': len(g),
                             'last': [{'date': d, 'min': m, 'rt': rt} for d, _, m, rt in g[-5:]]}
     meta = {'asof': asof, 'gamesPlayed': played, 'fade': round(min(1.0, max(0.0, (GAMES_SEASON - played) / (FADE_FRAC * GAMES_SEASON))), 4),
-            'params': {'a': A_MAP, 'b': B_MAP, 'beta0': B0, 'halfLifeGames': H, 'nPrior': N_PRIOR,
+            'params': {'a': A_MAP, 'b': B_MAP, 'beta0': B0, 'b0Scale': b0_scale, 'halfLifeGames': H, 'nPrior': N_PRIOR,
                        'gapFreeDays': GAP_FREE, 'gapHalfDays': GAP_HALF, 'season': GAMES_SEASON, 'fadeFrac': FADE_FRAC}}
     return detail, meta
 

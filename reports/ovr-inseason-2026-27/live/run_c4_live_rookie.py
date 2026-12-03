@@ -604,16 +604,30 @@ def write_outputs(g, loc, out_dir, rows, head, nopr):
             mix = MX.apply(merged, g['r1'], g['DATA26'], h=True) if g.get('MIX_H') else MX.apply(merged, g['r1'], g['DATA26'])   # 0.2.14a：H-same（位置＝merged 的 pos 欄）；MIX_H=0 走 0.2.14
         head = head + ['mixBonus']
     form = None
-    if g.get('GAME_ANCHOR'):    # 0.2.14d（R-190，E-302 MR）：近況＝OVR 錨點項疊在 OVR（含 mixBonus）上（live/game_anchor.py），再重排名次；GAME_ANCHOR=0 不碰
-        import game_anchor as GA
-        form, form_meta = GA.apply(merged, g['r1'])
-        head = head + ['formBonus']
-    # E-334（2026-11-28 上線）：13 季 L=40 多任務衰減滾動 OVR 融合（E334_OVR=0 回退舊行為）
-    if os.environ.get('E334_OVR', '1') != '0':
+    _e334_on = os.environ.get('E334_OVR', '1') != '0'
+    _post_form = os.environ.get('POST_FORM', '1') != '0'
+    _post_form_scale = float(os.environ.get('POST_FORM_SCALE', '0.5'))
+    if _e334_on and _post_form:
+        # POST_FORM（預設開啟，POST_FORM=0 回退）：先跑 E-334/E-352 對齊乾淨底盤，再疊近況 formBonus（b0_scale=0.50），避免被 E351_ZERO_CARD=1 覆蓋成 0%
         import e334_ovr_live as E334L
         _cut = out_dir.name if len(out_dir.name) == 10 and out_dir.name[4] == '-' else None
         if E334L.apply(merged, g['r1'], g['DATA26'], cutoff=_cut, out_dir=out_dir) is not None:
             head = head + ['e334Bonus']
+        if g.get('GAME_ANCHOR'):
+            import game_anchor as GA
+            form, form_meta = GA.apply(merged, g['r1'], b0_scale=_post_form_scale)
+            head = head + ['formBonus']
+    else:
+        if g.get('GAME_ANCHOR'):    # 0.2.14d（R-190，E-302 MR）：近況＝OVR 錨點項疊在 OVR（含 mixBonus）上（live/game_anchor.py），再重排名次；GAME_ANCHOR=0 不碰
+            import game_anchor as GA
+            form, form_meta = GA.apply(merged, g['r1'])
+            head = head + ['formBonus']
+        # E-334（2026-11-28 上線）：13 季 L=40 多任務衰減滾動 OVR 融合（E334_OVR=0 回退舊行為）
+        if _e334_on:
+            import e334_ovr_live as E334L
+            _cut = out_dir.name if len(out_dir.name) == 10 and out_dir.name[4] == '-' else None
+            if E334L.apply(merged, g['r1'], g['DATA26'], cutoff=_cut, out_dir=out_dir) is not None:
+                head = head + ['e334Bonus']
     merged.sort(key=lambda r: -r['_ovr'])
     for i, r in enumerate(merged, 1):
         r['rank'] = i
