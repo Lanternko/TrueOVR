@@ -1,0 +1,14 @@
+/* 戰力排行：方法說明收進頁底折疊區、表頭單行（配色沿用深色原版）*/
+h1{font-style:normal}
+thead th .zh{display:none}
+.how{border-top:1px solid var(--line);margin-top:6px;padding:0}
+.how summary{cursor:pointer;list-style:none;padding:12px 0;font:700 .95rem var(--f-body);color:var(--fg);display:flex;align-items:center;gap:8px}
+.how summary::-webkit-details-marker{display:none}
+.how summary::before{content:"+";font:700 1.1rem/1 var(--nf);width:14px;text-align:center;color:var(--gold)}
+.how[open] summary::before{content:"–"}
+.how summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.how .meta{padding-bottom:10px}
+.how .note{border-top:1px solid var(--line)}
+
+/* 遊戲選單風（2026-12）：全站不用斜體 */
+.rkroot,.rkroot *{font-style:normal!important}

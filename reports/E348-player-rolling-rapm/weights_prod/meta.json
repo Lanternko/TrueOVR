@@ -1,0 +1,12 @@
+{
+  "d_stat": 62,
+  "seq_dim": 18,
+  "max_len": 40,
+  "fams": [
+    "DecayResNet",
+    "DecaySwiGLU",
+    "DecayTCNMix",
+    "DecayAttnNet"
+  ],
+  "seeds": 5
+}
