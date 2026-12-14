@@ -15,6 +15,7 @@
 - **inseason 0.2.12e**（11-04）：復出老將補卡與用人層 hi＋新秀季前賽位移＋防守 D 個人場次軸（未修：復出老將 gravity＝70，L-127）。
 - **追蹤量格子**（R-166）；**賽中近期加成 b=3、h=20**（R-150）；**0.2.12 tovSkill**（R-139）；**0.2.11 gravity**（R-137）。
 - **網站**：trueovr.com；首頁 2026-27、`2025-26.html`；`/rank/`、`/games/`；只改 UI 用 `daily_inseason_update.py --shell`。排程 14:30／16:30＋04:30。
+- **交易頁意願**（12-15，L-155，agy 稽核過）：樂透區首輪籤用抽籤期望值、選秀權只給重建隊額外動機、非重建隊不賣前 2 名球星（換回低 5 分以上直接不會同意）。`scripts/build_trade_data.py`、`scripts/trade_view.py`。
 - **模擬 sim 0.1.3**（R-120）；防守 `nba-defense-v3`（R-010）；賽中 OVR C4（E-033）。
 
 ## 進行中（未稽核，待派 role-audit）
