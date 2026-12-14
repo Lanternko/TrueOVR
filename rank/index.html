@@ -2944,7 +2944,7 @@ function evaluateSide(abbr, outP, inP, outPk, inPk){
 
 /* 幫某隊挑 1～4 支合法選秀權（支援首輪＋次輪混搭，遵守 Stepien Rule）來補齊 gap TV */
 function pickBundleForGap(abbr, gap, excludeIds){
-  if(gap < 2.2) return [];
+  if(gap < 1.2) return [];
   const t = D.teams[abbr];
   if(!t?.picks) return [];
   const ex = new Set(excludeIds||[]);
@@ -3032,7 +3032,7 @@ function tradeMotives(abbr, ev, outP, inP, outPk, inPk){
 
   // 4. 淨收選秀權（含首輪／次輪）
   const netPkTv = inPk.reduce((s,x)=>s+x.tv,0) - outPk.reduce((s,x)=>s+x.tv,0);
-  if(netPkTv >= 3.5){
+  if(netPkTv >= 2.5){
     const inR1 = inPk.filter(x=>x.round===1).length, inR2 = inPk.filter(x=>x.round===2).length;
     const rebuildMult = (t.predWins||41) < 38 ? 1.25 : 1.0;
     score += Math.min(26, netPkTv * 0.75 * rebuildMult);
@@ -3168,7 +3168,7 @@ function runAutoMatch(){
 
       // 選秀權補差價（支援首輪＋次輪多支組合）
       let diff = evA.inTv - evA.outTv;   // >0：B 送得多，A 補籤；<0：A 送得多，B 補籤
-      if(st.amPicks && Math.abs(diff) >= 2.2){
+      if(st.amPicks && Math.abs(diff) >= 1.2){
         if(diff > 0){
           const bundle = pickBundleForGap(aAbbr, diff, st.aPicks);
           if(bundle.length){
@@ -3203,7 +3203,7 @@ function runAutoMatch(){
       const anyOvrUp = evA.dOvr >= 0.3 || evB.dOvr >= 0.3;
       const anyCapSave = evA.netSal <= -4_000_000 || evB.netSal <= -4_000_000;
       const netPkMove = Math.abs(bOutPk.reduce((s,x)=>s+x.tv,0) - allAPk.reduce((s,x)=>s+x.tv,0));
-      if(!anyOvrUp && !anyCapSave && netPkMove < 4.0) continue;
+      if(!anyOvrUp && !anyCapSave && netPkMove < 2.5) continue;
 
       // 綜合評分：價值公平 + 雙贏最低邊（避免單邊被坑） + 需求補強 + 位置加分
       const mainB = [...bOutP].sort((a,b)=>b.ovr - a.ovr)[0];
@@ -3546,12 +3546,12 @@ function renderReview(){
     </div>
     ${m&&mu ? `<ul class="pts">
       <li><b>即戰力</b><span>${esc(m.name)}（總評 ${f1(m.ovr)}）和 ${esc(mu.name)}（${f1(mu.ovr)}）差不多。</span></li>
-      <li><b>合約</b><span>${esc(m.name)} 年薪 ${fmtM(m.sal)} 只剩 ${m.yrs} 年、大 ${Math.round(m.age-mu.age)} 歲；${esc(mu.name)} 還有 ${mu.yrs} 年合約，所以價值較高（${f1(mu.tv)} 對 ${f1(m.tv)}）。</span></li>
-      <li><b>${zB}</b><span>用 ${bPks.filter(x=>x.round===1).length} 支首輪＋${bPks.filter(x=>x.round===2).length} 支次輪（價值 ${f1(bPkTv)}）換到年輕側翼${mann?`，還甩掉 ${esc(mann.name)} 的合約（價值 ${f1(mann.tv)}）`:''}。</span></li>
-      <li><b>結論</b><span>${win}${Math.abs(diff)>4?` ${f1(Math.abs(diff))}，大約一支中後段首輪`:''}；前提是${zA}留得住 ${esc(m.name)}。</span></li>
+      <li><b>合約</b><span>${esc(m.name)} 年薪 ${fmtM(m.sal)} 只剩 ${m.yrs} 年（到期租借約，有離隊或被迫頂薪續約風險）、大 ${Math.round(m.age-mu.age)} 歲；${esc(mu.name)} 還有 ${mu.yrs} 年中價核心合約，價值明顯更高（${f1(mu.tv)} 對 ${f1(m.tv)}）。</span></li>
+      <li><b>選秀權與薪資</b><span>${zB}送出的 ${bPks.filter(x=>x.round===1).length} 支首輪都是受保護／三隊最差的末段首輪，加上 ${bPks.filter(x=>x.round===2).length} 支次輪合計僅 ${f1(bPkTv)}；同時甩掉 ${mann?`${esc(mann.name)} 的 ${mann.yrs} 年負資產合約（${f1(mann.tv)}）`:'長約'}，換回明年到期的薪資空間。</span></li>
+      <li><b>結論</b><span>${win}${Math.abs(diff)>4?` ${f1(Math.abs(diff))}，大約一支中後段首輪`:''}。</span></li>
     </ul>` : ''}
     <details class="how"><summary>交易價值怎麼算</summary>
-      <p>以球員總評當實力底分（越強加越多，明星有溢價），再加上年齡（20–24 歲加分、30 歲以上扣分）與合約（合理年薪減實際年薪，逐年累計）。選秀權依預估順位換算（第 1 順位約 68、第 10 約 30、第 20 約 17），越遠的年份打折，有保護條款再扣。</p>
+      <p>以球員總評當實力底分（越強加越多，明星有溢價），再加上年齡（20–24 歲加分、30 歲以上扣分）與合約（合理年薪減實際年薪，逐年累計；1 年到期約不當多年爛約重扣，但即戰力主力有租借／續約風險折價）。選秀權依預估順位換算（第 1 順位約 68、第 10 約 24、第 20 約 9.5、次輪約 1–4），越遠的年份打折，受保護與多隊最差再扣。</p>
     </details>
   </div>`;
 }
