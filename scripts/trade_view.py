@@ -60,6 +60,8 @@ h1{margin:0;font:900 2.1rem/1 var(--f-body);letter-spacing:.02em}
 .banner .bt{flex:1;min-width:0;font-weight:700;font-size:.95rem;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .banner .bt small{color:var(--ink3);font-weight:500;font-size:.85rem;margin-left:10px}
 .banner .btn{flex:none}
+.banner .x{flex:none;width:32px;height:32px;margin-right:-6px;border:0;border-radius:8px;background:none;color:var(--ink3);font-size:22px;line-height:1;cursor:pointer}
+.banner .x:hover{color:var(--ink);background:var(--c2)}
 
 /* 隊牌：兩隊對戰；兩邊同一個排版方向（不鏡像），意願整合在隊牌裡 */
 .vs{display:grid;grid-template-columns:minmax(0,1fr) 52px minmax(0,1fr);align-items:stretch;gap:0}
@@ -407,6 +409,9 @@ td.needc{font-family:var(--f-body);font-size:.86rem;color:var(--ink2);font-weigh
   .banner .bt{flex-basis:100%;white-space:normal;order:-1}
   .banner .bt small{display:block;margin:2px 0 0}
   .banner .kick{display:none}
+  .banner{position:relative}
+  .banner .bt{padding-right:30px}
+  .banner .x{position:absolute;top:6px;right:6px;margin:0}
 }
 /* 遊戲回饋（只在狀態轉變那一刻掛上 fx-*） */
 .plate .pl-bg::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:45%;opacity:0;pointer-events:none;
@@ -1069,10 +1074,7 @@ const capLabel = pay => { const c = D.cba;
   return pay >= c.apron2 ? '超二線' : pay >= c.apron1 ? '超一線' : pay >= c.tax ? '超稅線' : pay >= c.cap ? '超上限' : '上限以下'; };
 
 function verdict(r){
-  if(!r) return `<section class="verdict idle">
-    <div class="idle-t"><b>怎麼玩：</b>在下面兩隊名單各點想送出的球員或選秀權，上面隊牌會馬上顯示<b>兩隊願不願意</b>，這裡告訴你<b>能不能成交</b>、不能成交時怎麼改。</div>
-    <div class="idle-act"><button type="button" class="btn sm" data-act="load-feat">看本週大交易</button><button type="button" class="btn sm" data-act="load-cason">OKC 送出 Cason Wallace，幫我找對象</button></div>
-  </section>`;
+  if(!r) return '';   // 2026-12-17 使用者：拿掉「怎麼玩」說明框
   const {evA, evB} = r;
   // 上段：成交判定＋薪資流向；只列不通過或有警告的項目
   const flow = ev => `<span>${ev.abbr} 送 <b>${fmtM(ev.outSal)}</b> → 收 <b>${fmtM(ev.inSal)}</b>（${ev.netSal<0?'省':ev.netSal>0?'增':'持平'}${ev.netSal?' <b>'+fmtM(Math.abs(ev.netSal))+'</b>':''}）</span>`;
@@ -1192,10 +1194,12 @@ function autoMatch(){
   </section>`;
 }
 
+const featKey = ft => 'trade.hideFeat.'+ft.date+'.'+ft.teamA+ft.teamB;   // 換新的焦點交易就再出現
+const featHidden = ft => { try{ return localStorage.getItem(featKey(ft))==='1'; }catch(e){ return false; } };
 function renderSim(){
   const ft = D.featuredTrade;
   const banner = snap ? `<div class="banner"><span class="kick">交易前</span><span class="bt">現在顯示 ${esc(ft.date)} 交易前的 ${ft.teamA}、${ft.teamB} 陣容<small>可以自由調整條件，看換成別的會怎樣</small></span><button type="button" class="btn sm" data-act="unrewind">回到現在的陣容</button></div>`
-    : ft ? `<div class="banner"><span class="kick">本週大交易</span><span class="bt">${esc(ft.subtitle||ft.title)}<small>${esc(ft.date)} · ${esc(D.teams[ft.teamA]?.zh||ft.teamA)}和${esc(D.teams[ft.teamB]?.zh||ft.teamB)}</small></span><button type="button" class="btn sm" data-act="load-feat">帶入交易機</button><button type="button" class="btn sm ghost" data-sub-go="review">看拆解</button></div>` : '';
+    : ft && !featHidden(ft) ? `<div class="banner"><span class="kick">本週大交易</span><span class="bt">${esc(ft.subtitle||ft.title)}<small>${esc(ft.date)} · ${esc(D.teams[ft.teamA]?.zh||ft.teamA)}和${esc(D.teams[ft.teamB]?.zh||ft.teamB)}</small></span><button type="button" class="btn sm" data-act="load-feat">帶入交易機</button><button type="button" class="btn sm ghost" data-sub-go="review">看拆解</button><button type="button" class="x" data-act="hide-feat" aria-label="關閉">×</button></div>` : '';
   const r = evalBoth();
   computeFx(r);
   const hot = r && r.ok && r.willA.level==='yes' && r.willB.level==='yes';
@@ -1298,6 +1302,7 @@ root.addEventListener('click',e=>{
     const a = act.dataset.act;
     if(a==='load-feat') loadFeatured();
     else if(a==='load-cason') loadCasonExample();
+    else if(a==='hide-feat'){ try{ localStorage.setItem(featKey(D.featuredTrade),'1'); }catch(e){} render(); }
     else if(a==='run-am') runAutoMatch();
     else if(a==='unrewind'){ unrewind(); render(); }
     else if(a==='am-picks'){ st.amPicks = !st.amPicks; render(); }
