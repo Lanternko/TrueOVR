@@ -6,7 +6,7 @@ description: basketball-autochess 稽核：獨立重算數字、檢查樣本內�
 # 稽核（role-audit）
 
 ## 開工
-讀 `memory/handoff.md`（要稽核什麼）、`digest.md`（先跑 `python memory/build_digest.py`；lessons／rulings 摘要；需要時 grep 全文）、對應 E 條目與預註冊檔。不讀產出者的結論文字當依據，只看 spec、預註冊、產出檔與指令。
+依根目錄 CLAUDE.md 選領域（本角色預設 research，研究加 research 與對應模型）。只查交接與 spec 涉及的 E、L、R。獨立查預註冊、產出和指令，不以產出者結論為依據。
 
 ## 負責
 - 逐道關卡核對（`memory/README.md`）：

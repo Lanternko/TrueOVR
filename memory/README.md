@@ -9,8 +9,8 @@
 
 | 檔案 | 用途 | ID |
 | --- | --- | --- |
-| [handoff.md](handoff.md) | 交接說明：**只有「目前狀態」一份**（不是日誌）。進行中的工作、誰在做、未 commit 的改動、下一步、開放問題。每次收工覆寫；每條最多兩行、目標 8KB 內，UI 小改不寫。 | 無 |
-| digest.md | **開工讀這份**：lessons／rulings 一行一條摘要表。不進 git，開工跑 `python memory/build_digest.py` 重產，不手改。 | 無 |
+| [handoff.md](handoff.md) | 交接說明：**只有「目前狀態」一份**（不是日誌）。進行中的工作、誰在做、未 commit 的改動、下一步、開放問題。每次收工覆寫；每條最多兩行、目標 2KB 內，UI 小改不寫。 | 無 |
+| digest.md | 選讀的本機索引，不進 git。按領域查詢直接讀來源，不必事先產生。 | 無 |
 | [lessons.md](lessons.md) | 經驗教訓全文：發生什麼、以後一律怎麼做、對應的測試或關卡。只用 grep 查。 | `L-001`… |
 | [rulings.md](rulings.md) | 裁決全文：使用者對球員評價與驗收方式的裁定、籃球規則、硬規則。只用 grep 查。 | `R-001`… |
 | [findings.md](findings.md) | 發現帳本：關於模型、資料、球員、程式的事實，附證據與狀態（已證實／被推翻／待驗）。已知限制與還沒修的也在這裡（狀態「待驗」）。 | `F-001`… |
@@ -18,13 +18,14 @@
 | [references.md](references.md) | 外部參考：論文、外部 repo、資料來源；寫借了什麼、用在哪個檔或條目。不必讀，要實踐先蒸餾成 README 流程或 R／L 條目。 | `S-001`… |
 | [archive/](archive/) | 從 handoff 移出的舊日期段落等歸檔，原文不改。開工不讀，只用 grep 查。 | 無 |
 
-## 開工必讀順序
-
-1. `handoff.md`（現在在做什麼、下一步）
-2. `digest.md`（先跑 `python memory/build_digest.py`；lessons 不要再犯的錯＋rulings 使用者裁定的摘要；要看發生什麼、理由，`grep -n '^### L-012' lessons.md` 查全文）
-4. 其餘按需查：`grep -n "關鍵字" memory/findings.md memory/experiments.md memory/references.md`
+## 查找與維護
+任務入口見根目錄 CLAUDE.md。例：`python -X utf8 memory/build_digest.py --topic team research`。只印有效條目，多領域自動去重。查原文用 `rg -n -A 8 "^### R-207" memory/rulings.md`。
+改版前的版本庫還原點為 39e4bd64。本機另存 archive/pre-routing-20261218.zip（含共用工作區的未提交內容，不外傳）。需要時比對單一檔案的差異，保留後續工作。舊開工步驟僅供追溯。
 
 ## 寫入規則
+
+L／R 標題為 `### L-編號` 或 `### R-編號 標題`。填 `- 領域：team research`（可用 ui trade player team research deploy sim ops memory），`- 狀態：有效`，必要時填 `- 摘要：`（優先於標題和首句，90 字內寫完整行動與適用範圍）。同主題沿用代表條目。換版時檢查相關條目與 map.md，只部分失效就更新摘要。整條失效改「被取代（日期，新 ID）」「封存（日期，原因）」或「已自動檢查（日期，測試路徑）」，暫停用「暫緩」。不要因為事故修過就撤掉仍可能再犯的紅線。
+改完跑 `python memory/build_digest.py`、`python memory/build_digest.py --check` 和 `python -m unittest memory.test_digest`。
 
 - **只追加新 ID**：新條目接在檔尾。不重編號、不刪條目。
 - **領號上鎖（R-155）**：新的 E／F／L／R 號一律先跑 `python memory/claim_id.py <E|F|L|R> "短名"` 取號，取到就鎖給這個對話（清單在 git common dir 的 `id-claims.jsonl`，所有 worktree 共用），其他對話不會再拿到同一號。不准自己看檔尾 +1 或沿用別人提過的號；`python memory/claim_id.py --list` 查已領的號。
@@ -34,7 +35,7 @@
 - **數字照量到的寫**：證據欄寫指令、檔案路徑與數字；沒量過的寫「待驗」，不要寫成已證實。
 - **樣本內不算證據**：卡片若用 RAPM 做 align／封頂／混合目標，它對 RAPM 的 ρ 只能寫「樣本內」，不能當驗證（R-007）。
 - **抓到錯誤就寫 lesson**：每個被抓到的錯誤（使用者指出的、測試抓到的、自己發現的）寫成一筆 lesson；能自動檢查的就加測試，把測試檔或 npm 指令寫進「對應測試或關卡」。
-- **收工**：新發現、實驗、裁決、教訓各寫進對應檔，然後**覆寫** `handoff.md`。模型或卡片輸出有變時，另照 L-021 重產審查表。
+- **收工**：新發現、實驗、裁決、教訓各寫進對應檔，重讀 handoff，只覆寫有變動的現況與待辦，舊細節入 archive。模型或卡片輸出有變時，另照 L-021 重產審查表。
 - **commit 檢查**：`.githooks/pre-commit`（新 clone 先跑 `git config core.hooksPath .githooks`）會擋兩件事：改到 `src/`、`scripts/`、`test/` 或條目檔卻沒一起改 `handoff.md`（確定不需要時 `HANDOFF_OK=1 git commit`）；條目 ID 重複或刪掉既有 ID。
 - 欄位定義與範例寫在各檔檔頭。
 - 「來源」欄：commit、報告路徑或對話日期；沒有就省略。

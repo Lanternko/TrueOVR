@@ -1,11 +1,5 @@
-#!/usr/bin/env python
-# -*- coding: utf-8 -*-
-"""從 lessons.md／rulings.md 自動產生 digest.md（一行一條的摘要表）。
-
-開工只讀 digest.md；全文留在原檔用 grep 查。digest 是本機產生物，不進 git（.gitignore），每次開工重產，不要手改：
-    python memory/build_digest.py          # 重新產生
-    python memory/build_digest.py --check  # 和現有 digest.md 比對，不同就 exit 1
-"""
+"""Build the full local index or print active rules for one or more topics."""
+import argparse
 import io
 import os
 import re
@@ -18,19 +12,13 @@ OUT = os.path.join(HERE, "digest.md")
 SOURCES = [
     {
         "file": "lessons.md",
-        "title": "教訓（lessons）",
         "prefix": "L",
         "summary_keys": ["規則", "教訓", "錯誤", "錯"],
-        "status_key": None,
-        "columns": ("ID", "日期", "規則"),
     },
     {
         "file": "rulings.md",
-        "title": "裁決（rulings）",
         "prefix": "R",
         "summary_keys": ["裁決", "套用", "細節", "實作", "原話"],
-        "status_key": "狀態",
-        "columns": ("ID", "日期", "狀態", "裁決"),
     },
 ]
 
@@ -45,13 +33,15 @@ def read(path):
 def parse_entries(text, prefix):
     """回傳 [(id, {欄位: 值})]，略過範例 X-999。"""
     entries = []
-    blocks = re.split(r"^### ", text, flags=re.M)[1:]
+    blocks = re.split(r"^#{2,3}[ \t]+", text, flags=re.M)[1:]
     for block in blocks:
         head, _, body = block.partition("\n")
-        id_ = head.strip()
-        if not re.fullmatch(rf"{prefix}-\d{{3}}", id_) or id_.endswith("999"):
+        id_, _, title = head.strip().replace("\t", " ").partition(" ")
+        if not id_.startswith(prefix + "-") or id_ == prefix + "-999":
             continue
-        fields = {}
+        if not re.fullmatch(rf"{prefix}-[0-9]{{3,}}", id_) or any(i == id_ for i, _ in entries):
+            raise ValueError(f"Invalid or duplicate heading: {head}")
+        fields = {"標題": title.strip()}
         last_key = None
         for line in body.splitlines():
             if line.startswith("### ") or line.strip() == "---":
@@ -75,77 +65,92 @@ def first_sentence(s):
     return s[: m.start() + 1] if m else s
 
 
-def cell(s, limit=None):
-    s = re.sub(r"\s+", " ", s or "").strip().replace("|", "｜")
-    if limit:
-        s = first_sentence(s)
-        if len(s) > limit:
-            s = s[: limit - 1].rstrip() + "…"
-    return s
+def cell(s):
+    return re.sub(r"\s+", " ", s or "").strip().replace("|", "｜")
+
+
+TOPICS = ("ui", "trade", "player", "team", "research", "deploy", "sim", "ops", "memory")
 
 
 def short_status(s):
     s = cell(s)
-    if not s:
-        return "—"
-    for k in ("已廢止", "暫定", "有效"):
-        if s.startswith(k):
-            return k
-    return s.split("（")[0][:6]
+    if re.match(r"有效[（(]已被.*取代", s):
+        return "被取代"
+    return re.split(r"[（(，]", s)[0]
 
 
-def build():
-    out = []
-    out.append("# memory 摘要表（digest）\n")
-    out.append(
-        "**自動產生，不要手改。**來源 `lessons.md`、`rulings.md`；不進 git，每次開工跑 `python memory/build_digest.py` 重產。"
-        "每條只留一句規則／裁決；要看發生什麼、理由、來源、相關 ID，"
-        "用 `grep -n '^### L-012' memory/lessons.md` 之類的方式查原檔，不要整份讀。\n"
-    )
+def build(topics=()):
+    out = ["# 現行規則 " + " ".join(topics), "由 memory/build_digest.py 產生。細節按 ID 查來源。"]
     for src in SOURCES:
-        text = read(os.path.join(HERE, src["file"]))
-        entries = parse_entries(text, src["prefix"])
-        # 狀態不是「有效」的（暫緩、被取代、廢止）只列 ID，不佔表格列
-        inactive = [id_ for id_, f in entries
-                    if src["status_key"] and short_status(f.get(src["status_key"], "")) != "有效"]
-        entries = [e for e in entries if e[0] not in inactive]
-        out.append(f"\n## {src['title']}：{len(entries)} 條\n")
-        out.append("| " + " | ".join(src["columns"]) + " |")
-        out.append("|" + "---|" * len(src["columns"]))
+        entries = parse_entries(read(os.path.join(HERE, src["file"])), src["prefix"])
+        inactive, rows = [], []
         for id_, f in entries:
-            summary = ""
-            for k in src["summary_keys"]:
-                if f.get(k):
-                    summary = f[k]
-                    if k != src["summary_keys"][0]:
-                        summary = f"（{k}）{summary}"
-                    break
-            row = [id_, cell(f.get("日期", ""))[:10] or "—"]
-            if src["status_key"]:
-                row.append(short_status(f.get(src["status_key"], "")))
-            row.append(cell(summary, MAX_CHARS) or "（無摘要欄，查原檔）")
-            out.append("| " + " | ".join(row) + " |")
-        if inactive:
-            out.append(f"\n非有效（暫緩／被取代／廢止，查原檔）：{'、'.join(inactive)}")
+            status = short_status(f.get("狀態"))
+            tags = set(f.get("領域", "").split())
+            if status not in {"有效", "被取代", "封存", "已自動檢查", "暫緩", "已廢止", "暫定"} or not tags or tags.difference(TOPICS):
+                raise ValueError(f"{id_}: invalid status or topic")
+            if status != "有效":
+                inactive.append(id_ + " " + f["狀態"])
+                continue
+            if topics and tags.isdisjoint(topics):
+                continue
+            summary = next((f[k] for k in ["摘要", "標題", *src["summary_keys"]] if f.get(k)), "")
+            summary = cell(summary if f.get("摘要") else first_sentence(summary))
+            if not summary or len(summary) > MAX_CHARS or summary.endswith("…"):
+                raise ValueError(f"{id_}: add a short 摘要 field")
+            rows.append(f"- {id_} {summary}")
+        if rows:
+            out.extend(["", "## " + src["file"], *rows])
+        if inactive and not topics:
+            out.extend(["", "僅供追溯：" + "、".join(inactive)])
     return "\n".join(out) + "\n"
 
 
+TRACKS = {"team": "一", "player": "二", "games": "三"}
+
+
+def research_context(track):
+    """Keep shared gates and the selected track. List all failed hypotheses for discovery."""
+    contract = read(os.path.join(HERE, "research_contract.md"))
+    if track == "games" and "### 軌道三" not in contract:
+        contract += """
+### 軌道三：賽程預測（本 checkout 缺完整契約）
+以時間切分回測。賽前預測和確認名單後的預測分開計分，兩者皆禁用該場實際分鐘。
+分別核對勝率校準、分差與總分誤差，並列真實賽前紀錄。未取得正式門檻前不能宣稱通過驗收。
+"""
+    parts = re.split(r"(?m)(?=^### 軌道|^## )", contract)
+    heading = "### 軌道" + TRACKS[track]
+    if sum(part.startswith(heading) for part in parts) != 1:
+        raise ValueError(f"Missing or duplicate track: {track}")
+    selected = [part for part in parts if not part.startswith("### 軌道") or part.startswith(heading)]
+    closed = read(os.path.join(HERE, "closed_directions.md"))
+    directions = [line.split("|")[1].strip() for line in closed.splitlines() if line.startswith("| ")][1:]
+    return "".join(selected).rstrip() + "\n\n## 封閉方向（命中時查 closed_directions.md 原列）\n" + "".join(
+        f"- {item}\n" for item in directions
+    )
+
+
 def main(argv):
-    content = build()
-    if "--check" in argv:
-        if not os.path.exists(OUT):
-            print("digest.md 不存在，請跑 python memory/build_digest.py", file=sys.stderr)
-            return 1
-        if read(OUT) != content:
-            print("memory/digest.md 和 lessons.md／rulings.md 不一致，請跑 python memory/build_digest.py 再 commit", file=sys.stderr)
-            return 1
-        return 0
-    with io.open(OUT, "w", encoding="utf-8", newline="\n") as f:
-        f.write(content)
-    n = content.count("\n| ") - 2
-    print(f"wrote {OUT}: {n} rows, {len(content.encode('utf-8'))} bytes")
-    return 0
+    parser = argparse.ArgumentParser(description=__doc__)
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--check", action="store_true")
+    group.add_argument("--topic", nargs="+", choices=TOPICS)
+    group.add_argument("--track", choices=TRACKS)
+    args = parser.parse_args(argv)
+    if args.track:
+        topic = "team" if args.track == "games" else args.track
+        print(build(["research", topic]) + research_context(args.track), end="")
+        return
+    content = build(args.topic or ())
+    if args.topic:
+        print(content, end="")
+    elif args.check:
+        if not os.path.exists(OUT) or read(OUT) != content:
+            sys.exit("Run python memory/build_digest.py to refresh digest.md")
+    else:
+        with io.open(OUT, "w", encoding="utf-8", newline="\n") as f:
+            f.write(content)
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    main(sys.argv[1:])
