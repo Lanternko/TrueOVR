@@ -226,6 +226,10 @@ h1{margin:0;font:900 2.1rem/1 var(--f-body);letter-spacing:.02em}
 .pr .hs img{width:52px;display:block}
 .pr .hs.pk{align-items:center;font:800 .9rem var(--nf);color:var(--ink2);letter-spacing:.04em}
 .pr .nm{min-width:0}
+/* 首輪／次輪區分（2026-12-17）：首輪 R1 牌淡藍、次輪名稱細字灰白 */
+.pr.r1 .hs.pk,.pc.r1 .hs.pk{color:#9FD4FF;background:rgba(92,184,255,.12);box-shadow:inset 0 0 0 1px rgba(92,184,255,.38)}
+.pr.r2 .hs.pk,.pc.r2 .hs.pk{color:var(--ink3)}
+.pr.r2 .nm b,.pc.pk.r2 .nm b{font-weight:400;color:var(--ink2)}
 .pr .nm b{display:block;font-weight:700;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pr .nm small{display:block;color:var(--ink3);font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
 .pr .ov{font:700 1.4rem var(--nf);text-align:right;font-variant-numeric:tabular-nums}
@@ -1041,7 +1045,7 @@ function slip(side){
       <span class="st"><b class="ovl">${f1(p.tv)}</b><small>價值</small></span>
       <button type="button" class="x" data-rm-p="${side}:${p.id}" aria-label="移除 ${esc(p.name)}">×</button>
     </div>`),
-    ...s.k.map(pk=>`<div class="pc pk">
+    ...s.k.map(pk=>`<div class="pc pk r${pk.round}">
       <span class="hs pk">${pk.year}</span>
       <span class="nm"><b>${pkName(pk)}</b><small>${esc(pkSub(pk))}</small></span>
       <span class="st"></span>
@@ -1141,7 +1145,7 @@ function roster(side){
     rows = `<div class="colh"><span></span><span></span><span>選秀權</span><span class="r"></span><span class="r"></span><span class="r">價值</span></div>` +
       (all.map(pk=>{
         const on = K.has(pk.id);
-        return `<button type="button" class="pr${on?' sel':''}" data-tog-pk="${side}:${pk.id}" aria-pressed="${on}">
+        return `<button type="button" class="pr r${pk.round}${on?' sel':''}" data-tog-pk="${side}:${pk.id}" aria-pressed="${on}">
           <span class="ck">${on?'✓':'+'}</span><span class="hs pk">${pk.round===1?'R1':'R2'}</span>
           <span class="nm"><b>${pkName(pk)}</b><small>${esc(pkSub(pk))}</small></span>
           <span></span><span></span><span class="val">${f1(pk.tv)}</span>
@@ -1253,7 +1257,7 @@ function renderReview(){
   const A = ft.teamA, B = ft.teamB, zA = D.teams[A]?.zh||A, zB = D.teams[B]?.zh||B;
   const win = Math.abs(diff) <= 4 ? '雙方差不多' : diff > 0 ? `${zA}帳面多賺` : `${zB}帳面多賺`;
   const pRow = p => `<div class="pc"><span class="hs">${head(p)}</span><span class="nm"><b>${esc(p.name)}</b><small><span class="pos">${p.pos}</span>${Math.floor(p.age)} 歲 · ${fmtM(p.sal)} 剩 ${p.yrs} 年</small></span><span class="st"><b class="${ovc(p.ovr)}">${f1(p.ovr)}</b><small>總評</small></span><span class="st"><b class="ovl">${f1(p.tv)}</b><small>價值</small></span><span></span></div>`;
-  const kRow = pk => `<div class="pc pk"><span class="hs pk">${pk.year}</span><span class="nm"><b>${pkName(pk)}</b><small>${esc(pkSub(pk))}</small></span><span class="st"></span><span class="st"><b class="ovl">${f1(pk.tv)}</b><small>價值</small></span><span></span></div>`;
+  const kRow = pk => `<div class="pc pk r${pk.round}"><span class="hs pk">${pk.year}</span><span class="nm"><b>${pkName(pk)}</b><small>${esc(pkSub(pk))}</small></span><span class="st"></span><span class="st"><b class="ovl">${f1(pk.tv)}</b><small>價值</small></span><span></span></div>`;
   const side = (abbr, zh, items, tv, sal) => `<div class="ft-side"><div class="sh"><span class="ttl">${zh} 拿到</span><span class="slip-sum">價值<b>${f1(tv)}</b> · 年薪<b>${fmtM(sal)}</b></span></div>${items}</div>`;
   const m = bPs[0], mu = aPs[0], mann = bPs[1];
   return `<div class="ft">
