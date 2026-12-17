@@ -21,6 +21,13 @@ FONTS = ('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?'
          'family=Barlow+Condensed:wght@500;600;700;800&display=swap">')
 
 
+# 首次載入防閃：主題套好前整頁只顯示深色底；主題腳本跑完（或解析完成，防腳本出錯）再顯示
+BOOT_HEAD = ('<style id="scout-boot">html{background:#0B0D10}html.sc-boot body{visibility:hidden}</style>'
+             '<script>(function(d){d.classList.add("sc-boot");document.addEventListener("DOMContentLoaded",'
+             'function(){d.classList.remove("sc-boot")})})(document.documentElement)</script>')
+BOOT_DONE = 'document.documentElement.classList.remove("sc-boot")'
+
+
 def _read(name):
     return (ASSET / name).read_text(encoding='utf-8')
 
@@ -60,9 +67,14 @@ def apply(html):
         gm = html[b:e].replace('<div class="gwroot">', '<style>' + games_css + '</style><div class="gwroot">', 1)
         html = html[:b] + gm + html[e:]
 
-    tail = MARK + FONTS + '<style id="scout-theme">' + main_css + '</style><script>' + js + '</script>'
+    tail = (MARK + FONTS + '<style id="scout-theme">' + main_css + '</style><script>' + js + '</script>'
+            + '<script>' + BOOT_DONE + '</script>')
     i = html.rfind('</body>')
-    return html[:i] + tail + html[i:] if i >= 0 else html + tail
+    html = html[:i] + tail + html[i:] if i >= 0 else html + tail
+    # 開頭先蓋住：頁面 5MB、主題在最尾端，沒蓋的話瀏覽器邊解析邊畫，會先閃出舊版面（2026-12-17）
+    j = html.find('<meta charset="utf-8">')
+    j = j + len('<meta charset="utf-8">') if j >= 0 else 0
+    return html[:j] + BOOT_HEAD + html[j:]
 
 
 def apply_file(path):
