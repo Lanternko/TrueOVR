@@ -1,0 +1,4 @@
+dist/
+# 由 scripts/export_web_data.py 產生；正式版在 gh-pages
+public/data/
+public/players/

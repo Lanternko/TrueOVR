@@ -1,0 +1,340 @@
+[
+  {
+    "title": "進階",
+    "source": "advanced",
+    "note": "在場攻防與淨分按每百回合計，節奏按每 48 分鐘計。",
+    "fields": {
+      "USG_PCT": "使用率",
+      "TS_PCT": "真實命中",
+      "EFG_PCT": "有效命中",
+      "AST_PCT": "助攻率",
+      "REB_PCT": "籃板率",
+      "OREB_PCT": "進攻籃板率",
+      "DREB_PCT": "防守籃板率",
+      "AST_TO": "助攻失誤比",
+      "AST_RATIO": "助攻比率",
+      "OFF_RATING": "在場進攻",
+      "DEF_RATING": "在場防守",
+      "NET_RATING": "在場淨分",
+      "PIE": "貢獻率",
+      "PACE": "節奏",
+      "POSS": "回合"
+    }
+  },
+  {
+    "title": "觸球",
+    "source": "pt-Possessions",
+    "note": "持球時間為總分鐘，觸球時間為每次平均秒數。",
+    "fields": {
+      "TOUCHES": "觸球",
+      "FRONT_CT_TOUCHES": "前場觸球",
+      "TIME_OF_POSS": "持球分鐘",
+      "AVG_SEC_PER_TOUCH": "秒／觸球",
+      "AVG_DRIB_PER_TOUCH": "運球／觸球",
+      "PTS_PER_TOUCH": "得分／觸球",
+      "ELBOW_TOUCHES": "肘區觸球",
+      "POST_TOUCHES": "低位觸球",
+      "PAINT_TOUCHES": "禁區觸球",
+      "PTS_PER_ELBOW_TOUCH": "肘區分／次",
+      "PTS_PER_POST_TOUCH": "低位分／次",
+      "PTS_PER_PAINT_TOUCH": "禁區分／次"
+    }
+  },
+  {
+    "title": "傳球",
+    "source": "pt-Passing",
+    "note": "助攻創造得分為隊友接獲助攻後所得分數。",
+    "fields": {
+      "POTENTIAL_AST": "潛在助攻",
+      "PASSES_MADE": "傳出",
+      "PASSES_RECEIVED": "接獲",
+      "AST": "助攻",
+      "FT_AST": "罰球助攻",
+      "SECONDARY_AST": "二次助攻",
+      "AST_PTS_CREATED": "助攻創造得分",
+      "AST_ADJ": "調整助攻",
+      "AST_TO_PASS_PCT": "助攻／傳出"
+    }
+  },
+  {
+    "title": "切入",
+    "source": "pt-Drives",
+    "note": "傳球率、助攻率與失誤率以切入次數為分母。",
+    "fields": {
+      "DRIVES": "切入",
+      "DRIVE_PTS": "得分",
+      "DRIVE_FGM": "投進",
+      "DRIVE_FGA": "出手",
+      "DRIVE_FG_PCT": "命中率",
+      "DRIVE_FTA": "罰球出手",
+      "DRIVE_PASSES": "傳球",
+      "DRIVE_PASSES_PCT": "傳球率",
+      "DRIVE_AST": "助攻",
+      "DRIVE_AST_PCT": "助攻率",
+      "DRIVE_TOV": "失誤",
+      "DRIVE_TOV_PCT": "失誤率",
+      "DRIVE_PF": "造犯規"
+    }
+  },
+  {
+    "title": "接球投籃",
+    "source": "pt-CatchShoot",
+    "note": "NBA 投籃追蹤，三分球包含在全部出手內。",
+    "fields": {
+      "CATCH_SHOOT_FGA": "出手",
+      "CATCH_SHOOT_FGM": "投進",
+      "CATCH_SHOOT_FG_PCT": "命中率",
+      "CATCH_SHOOT_PTS": "得分",
+      "CATCH_SHOOT_FG3A": "三分出手",
+      "CATCH_SHOOT_FG3M": "三分投進",
+      "CATCH_SHOOT_FG3_PCT": "三分命中率",
+      "CATCH_SHOOT_EFG_PCT": "有效命中"
+    }
+  },
+  {
+    "title": "運球急停",
+    "source": "pt-PullUpShot",
+    "note": "NBA 投籃追蹤，三分球包含在全部出手內。",
+    "fields": {
+      "PULL_UP_FGA": "出手",
+      "PULL_UP_FGM": "投進",
+      "PULL_UP_FG_PCT": "命中率",
+      "PULL_UP_PTS": "得分",
+      "PULL_UP_FG3A": "三分出手",
+      "PULL_UP_FG3M": "三分投進",
+      "PULL_UP_FG3_PCT": "三分命中率",
+      "PULL_UP_EFG_PCT": "有效命中"
+    }
+  },
+  {
+    "title": "拼搶",
+    "source": "hustle",
+    "note": "干擾出手按兩分與三分拆分。",
+    "fields": {
+      "DEFLECTIONS": "干擾球",
+      "CHARGES_DRAWN": "造進攻犯規",
+      "CONTESTED_SHOTS": "干擾出手",
+      "CONTESTED_SHOTS_2PT": "干擾兩分",
+      "CONTESTED_SHOTS_3PT": "干擾三分",
+      "SCREEN_ASSISTS": "掩護助攻",
+      "SCREEN_AST_PTS": "掩護得分",
+      "LOOSE_BALLS_RECOVERED": "救回活球",
+      "OFF_BOXOUTS": "進攻卡位",
+      "DEF_BOXOUTS": "防守卡位",
+      "BOX_OUTS": "卡位"
+    }
+  },
+  {
+    "title": "護框",
+    "source": "rim",
+    "note": "籃下 6 呎內，命中差為對手受防守時相對平常的命中率差（百分點）。",
+    "fields": {
+      "FGA_LT_06": "防守出手",
+      "FGM_LT_06": "對手投進",
+      "LT_06_PCT": "對手命中率",
+      "NS_LT_06_PCT": "平常命中率",
+      "PLUSMINUS": "命中差",
+      "FREQ": "防守占比"
+    }
+  },
+  {
+    "title": "防三分",
+    "source": "three",
+    "note": "三分線外，命中差為對手受防守時相對平常的命中率差（百分點）。",
+    "fields": {
+      "FG3A": "防守出手",
+      "FG3M": "對手投進",
+      "FG3_PCT": "對手命中率",
+      "NS_FG3_PCT": "平常命中率",
+      "PLUSMINUS": "命中差",
+      "FREQ": "防守占比"
+    }
+  },
+  {
+    "title": "單打",
+    "source": "syn-Isolation",
+    "note": "Synergy 進攻回合，得分率為有得分的回合占比。",
+    "fields": {
+      "POSS": "回合",
+      "POSS_PCT": "占比",
+      "PPP": "分／回合",
+      "PTS": "得分",
+      "FGA": "出手",
+      "FG_PCT": "命中率",
+      "EFG_PCT": "有效命中",
+      "TOV_POSS_PCT": "失誤率",
+      "FT_POSS_PCT": "罰球率",
+      "SCORE_POSS_PCT": "得分率"
+    }
+  },
+  {
+    "title": "擋拆持球",
+    "source": "syn-PRBallHandler",
+    "note": "Synergy 進攻回合，得分率為有得分的回合占比。",
+    "fields": {
+      "POSS": "回合",
+      "POSS_PCT": "占比",
+      "PPP": "分／回合",
+      "PTS": "得分",
+      "FGA": "出手",
+      "FG_PCT": "命中率",
+      "EFG_PCT": "有效命中",
+      "TOV_POSS_PCT": "失誤率",
+      "FT_POSS_PCT": "罰球率",
+      "SCORE_POSS_PCT": "得分率"
+    }
+  },
+  {
+    "title": "擋拆順下",
+    "source": "syn-PRRollman",
+    "note": "Synergy 進攻回合，得分率為有得分的回合占比。",
+    "fields": {
+      "POSS": "回合",
+      "POSS_PCT": "占比",
+      "PPP": "分／回合",
+      "PTS": "得分",
+      "FGA": "出手",
+      "FG_PCT": "命中率",
+      "EFG_PCT": "有效命中",
+      "TOV_POSS_PCT": "失誤率",
+      "FT_POSS_PCT": "罰球率",
+      "SCORE_POSS_PCT": "得分率"
+    }
+  },
+  {
+    "title": "定點",
+    "source": "syn-Spotup",
+    "note": "Synergy 進攻回合，得分率為有得分的回合占比。",
+    "fields": {
+      "POSS": "回合",
+      "POSS_PCT": "占比",
+      "PPP": "分／回合",
+      "PTS": "得分",
+      "FGA": "出手",
+      "FG_PCT": "命中率",
+      "EFG_PCT": "有效命中",
+      "TOV_POSS_PCT": "失誤率",
+      "FT_POSS_PCT": "罰球率",
+      "SCORE_POSS_PCT": "得分率"
+    }
+  },
+  {
+    "title": "空切",
+    "source": "syn-Cut",
+    "note": "Synergy 進攻回合，得分率為有得分的回合占比。",
+    "fields": {
+      "POSS": "回合",
+      "POSS_PCT": "占比",
+      "PPP": "分／回合",
+      "PTS": "得分",
+      "FGA": "出手",
+      "FG_PCT": "命中率",
+      "EFG_PCT": "有效命中",
+      "TOV_POSS_PCT": "失誤率",
+      "FT_POSS_PCT": "罰球率",
+      "SCORE_POSS_PCT": "得分率"
+    }
+  },
+  {
+    "title": "手遞手",
+    "source": "syn-Handoff",
+    "note": "Synergy 進攻回合，得分率為有得分的回合占比。",
+    "fields": {
+      "POSS": "回合",
+      "POSS_PCT": "占比",
+      "PPP": "分／回合",
+      "PTS": "得分",
+      "FGA": "出手",
+      "FG_PCT": "命中率",
+      "EFG_PCT": "有效命中",
+      "TOV_POSS_PCT": "失誤率",
+      "FT_POSS_PCT": "罰球率",
+      "SCORE_POSS_PCT": "得分率"
+    }
+  },
+  {
+    "title": "繞掩護",
+    "source": "syn-OffScreen",
+    "note": "Synergy 進攻回合，得分率為有得分的回合占比。",
+    "fields": {
+      "POSS": "回合",
+      "POSS_PCT": "占比",
+      "PPP": "分／回合",
+      "PTS": "得分",
+      "FGA": "出手",
+      "FG_PCT": "命中率",
+      "EFG_PCT": "有效命中",
+      "TOV_POSS_PCT": "失誤率",
+      "FT_POSS_PCT": "罰球率",
+      "SCORE_POSS_PCT": "得分率"
+    }
+  },
+  {
+    "title": "快攻",
+    "source": "syn-Transition",
+    "note": "Synergy 進攻回合，得分率為有得分的回合占比。",
+    "fields": {
+      "POSS": "回合",
+      "POSS_PCT": "占比",
+      "PPP": "分／回合",
+      "PTS": "得分",
+      "FGA": "出手",
+      "FG_PCT": "命中率",
+      "EFG_PCT": "有效命中",
+      "TOV_POSS_PCT": "失誤率",
+      "FT_POSS_PCT": "罰球率",
+      "SCORE_POSS_PCT": "得分率"
+    }
+  },
+  {
+    "title": "低位單打",
+    "source": "syn-Postup",
+    "note": "Synergy 進攻回合，得分率為有得分的回合占比。",
+    "fields": {
+      "POSS": "回合",
+      "POSS_PCT": "占比",
+      "PPP": "分／回合",
+      "PTS": "得分",
+      "FGA": "出手",
+      "FG_PCT": "命中率",
+      "EFG_PCT": "有效命中",
+      "TOV_POSS_PCT": "失誤率",
+      "FT_POSS_PCT": "罰球率",
+      "SCORE_POSS_PCT": "得分率"
+    }
+  },
+  {
+    "title": "補籃",
+    "source": "syn-OffRebound",
+    "note": "Synergy 進攻回合，得分率為有得分的回合占比。",
+    "fields": {
+      "POSS": "回合",
+      "POSS_PCT": "占比",
+      "PPP": "分／回合",
+      "PTS": "得分",
+      "FGA": "出手",
+      "FG_PCT": "命中率",
+      "EFG_PCT": "有效命中",
+      "TOV_POSS_PCT": "失誤率",
+      "FT_POSS_PCT": "罰球率",
+      "SCORE_POSS_PCT": "得分率"
+    }
+  },
+  {
+    "title": "其他",
+    "source": "syn-Misc",
+    "note": "Synergy 進攻回合，得分率為有得分的回合占比。",
+    "fields": {
+      "POSS": "回合",
+      "POSS_PCT": "占比",
+      "PPP": "分／回合",
+      "PTS": "得分",
+      "FGA": "出手",
+      "FG_PCT": "命中率",
+      "EFG_PCT": "有效命中",
+      "TOV_POSS_PCT": "失誤率",
+      "FT_POSS_PCT": "罰球率",
+      "SCORE_POSS_PCT": "得分率"
+    }
+  }
+]

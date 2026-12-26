@@ -1,0 +1,6 @@
+export * from './types.ts'
+export * from './rules.ts'
+export * from './evaluate.ts'
+export * from './autoMatch.ts'
+export * from './featured.ts'
+export type { MatchRequest, MatchResponse } from './worker.ts'
