@@ -1,0 +1,1 @@
+import{e as n}from"./index-BK28mMm-.js";const u={today:"即戰力",season:"季末預測"};function c(){const[e,s]=n("teamsView3","today"),t=e==="season"?"season":"today";function a(o){(o==="season"||o==="today")&&s(o)}return[t,a]}export{u as o,c as u};
