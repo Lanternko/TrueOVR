@@ -1,0 +1,26 @@
+{
+  "epm": {
+    "next_rho": 0.42385,
+    "fut5_rho": 0.5303,
+    "epm_rho": null,
+    "game_brier": 0.2021
+  },
+  "wE40": {
+    "next_rho": 0.57205,
+    "fut5_rho": 0.7227,
+    "epm_rho": null,
+    "game_brier": 0.20623
+  },
+  "wE60": {
+    "next_rho": 0.53067,
+    "fut5_rho": 0.66839,
+    "epm_rho": null,
+    "game_brier": 0.20267
+  },
+  "wE70": {
+    "next_rho": 0.50581,
+    "fut5_rho": 0.63628,
+    "epm_rho": null,
+    "game_brier": 0.20197
+  }
+}

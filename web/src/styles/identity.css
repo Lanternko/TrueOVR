@@ -1,0 +1,134 @@
+header { background: transparent; }
+header::before, nav {
+  background: var(--bg-header);
+  box-shadow: inset 0 -1px var(--line);
+}
+header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+nav { border: 0; box-shadow: inset 0 1px var(--line); }
+@supports (backdrop-filter: blur(1px)) {
+  @media (prefers-reduced-transparency: no-preference) {
+    /* Blur only the backdrop. A filter on header would trap the fixed mobile nav. */
+    header::before, nav {
+      background: color-mix(in srgb, var(--bg-header) 86%, transparent);
+      backdrop-filter: saturate(130%) blur(22px);
+    }
+  }
+}
+.brand {
+  gap: 6px;
+  font: 770 22px/1 var(--stat);
+  letter-spacing: -.054em;
+}
+.brandMark {
+  width: 29px;
+  height: 23px;
+  background: currentColor;
+  mask: url("/trueovr.svg") center / contain no-repeat;
+}
+.headerTools {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  margin-right: -8px;
+  gap: 4px;
+}
+.headerTools button {
+  position: relative;
+  isolation: isolate;
+  font-size: 13px;
+  padding: 0 12px;
+  gap: 8px;
+  color: var(--text-muted);
+  background: none;
+}
+.headerTools button::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 6px 0;
+  border-radius: 9px;
+  background: var(--field);
+}
+.headerTools .appearance { color: var(--text-secondary); }
+.headerTools .appearance::before { inset: 5px; border-radius: 50%; background: none; }
+.globalFind svg { width: 16px; height: 16px; stroke-width: 2; }
+.globalFind kbd { display: none; }
+.appearance svg { width: 20px; height: 20px; }
+:root:not([data-theme="light"]) .moon,
+:root[data-theme="light"] .sun { display: none; }
+nav a {
+  position: relative;
+  color: var(--text-muted);
+  font-weight: 520;
+  height: 100%;
+  font-size: 12px;
+}
+nav a[aria-current] { font-weight: 660; color: var(--text-primary); }
+nav a[aria-current] svg { stroke-width: 2.2; }
+nav a[aria-current]:is([href="/"],[href="/players/"]) svg { fill: currentColor; }
+.avatar.teamLogo {
+  background: transparent;
+  border-radius: 0;
+}
+.avatar.teamLogo img { object-fit: contain; }
+@media (hover:hover) {
+  nav a:hover, .headerTools button:enabled:hover { color: var(--text-primary); }
+  .headerTools button:enabled:hover { background: none; }
+  .headerTools button:hover::before { background: var(--line); }
+}
+@media (min-width: 1024px) {
+  header > .row {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+  }
+  .brand { justify-self: start; font-size: 24px; }
+  .brandMark { width: 33px; height: 25px; }
+  .headerTools { gap: 10px; }
+  .headerTools .globalFind {
+    width: min(100%, 216px);
+    justify-content: flex-start;
+    font-size: 13px;
+  }
+  .globalFind kbd {
+    display: inline-grid;
+    place-items: center;
+    margin-left: auto;
+    font: 500 12px/1 var(--stat);
+    border-radius: 4px;
+    border: 1px solid var(--edge);
+    width: 18px;
+    height: 18px;
+  }
+  nav {
+    width: clamp(394px, 36vw, 488px);
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  nav svg { display: none; }
+  nav a {
+    color: var(--text-secondary);
+    font-size: 15px;
+    letter-spacing: .02em;
+  }
+  nav a[aria-current]::after {
+    content: "";
+    position: absolute;
+    height: 2px;
+    width: 31px;
+    bottom: 0;
+    border-radius: 2px;
+    background: currentColor;
+  }
+}
+@media (max-width: 360px) {
+  .headerTools { gap: 0; }
+  .globalFind span, .globalFind::before { display: none; }
+  .globalFind svg { width: 20px; height: 20px; }
+}

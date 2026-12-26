@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <meta charset="utf-8" /><title>TrueOVR</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body { margin: 0; min-height: 100dvh; display: grid; place-content: center; gap: 16px; background: #090B0F; color: #fff; font: 16px system-ui; }
+    a { display: grid; place-items: center; min-height: 44px; border-radius: 8px; background: #74E6C4; color: #090B0F; text-decoration: none; touch-action: manipulation; }
+    a:active { opacity: .7; }
+  </style>
+  <h1>404 · 找不到頁面</h1>
+  <a href="/">返回 TrueOVR</a>
+  <script>
+    const { pathname, search, hash } = location;
+    if (
+      /^\/(games|teams|players|trade|rank|stats|scout|2025-26\.html|teams\.html)(\/|$)/.test(
+        pathname,
+      ) ||
+      /^#(rank|games|trade|team)$/.test(hash)
+    ) {
+      try {
+        sessionStorage.setItem("bbac.spa", pathname + search + hash);
+        location.replace("/");
+      } catch {
+        location.replace(
+          "/?spa=" + encodeURIComponent(pathname + search + hash),
+        );
+      }
+    }
+  </script>
+</html>
