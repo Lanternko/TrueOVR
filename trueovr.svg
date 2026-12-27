@@ -1,1 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 28"><style>path{fill:#171719}@media(prefers-color-scheme:dark){path{fill:#f6f6f7}}</style><path d="M0 3h22l-3 6H5zm8 9h10l-3 6h-3zM26 3h13L27 26H14z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 28">
+  <style>
+    path { fill: url(#graphite) }
+    @media (prefers-color-scheme: dark) { path { fill: url(#silver) } }
+  </style>
+  <defs>
+    <linearGradient id="silver" x2="0" y2="1">
+      <stop offset=".23" stop-color="#fcfcfc"/>
+      <stop offset=".46" stop-color="#e9eced"/>
+      <stop offset=".69" stop-color="#ccd2d4"/>
+      <stop offset="1" stop-color="#a0a6ae"/>
+    </linearGradient>
+    <linearGradient id="graphite" x2="0" y2="1">
+      <stop stop-color="#878e98"/>
+      <stop offset=".46" stop-color="#606873"/>
+      <stop offset=".69" stop-color="#3c424c"/>
+      <stop offset="1" stop-color="#23262d"/>
+    </linearGradient>
+  </defs>
+  <path d="M0 3h22l-3 6H5zm8 9h10l-3 6h-3zM26 3h13L27 26H14z"/>
+</svg>
