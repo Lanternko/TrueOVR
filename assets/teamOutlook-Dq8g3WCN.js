@@ -1,0 +1,1 @@
+import{e as a}from"./index-DmoJZ_uZ.js";const c={today:"即戰力",season:"季末預測"},r=82;function i(o,t=r){if(o==null||!Number.isFinite(o))return"—";const e=Math.min(t,Math.max(0,Math.round(o)));return`${e}-${t-e}`}function f(){const[o,t]=a("teamsView3","today"),e=o==="season"?"season":"today";function n(s){(s==="season"||s==="today")&&t(s)}return[e,n]}export{i as f,c as o,f as u};
