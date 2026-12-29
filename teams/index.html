@@ -129,7 +129,7 @@
             if (section === "games") return [files.gamesToday, files.teamsSummary];
             return section === "teams" && id ? [files.teamsSummary, files.teamsDetail] : [files.teamsSummary];
           }
-          const hints = /* core-hints */{"playersIndex":"2026-27/players-index.184240b9.json","playersAttrs":"2026-27/players-attrs.882a3324.json","teamsSummary":"2026-27/teams-summary.a8939490.json","teamsDetail":"2026-27/teams-detail.98f2e41f.json","trade":"2026-27/trade.23127651.json","movers":"2026-27/movers.7ebeccbd.json"};
+          const hints = /* core-hints */{"playersIndex":"2026-27/players-index.034ef96e.json","playersAttrs":"2026-27/players-attrs.5b6641b3.json","teamsSummary":"2026-27/teams-summary.597d7207.json","teamsDetail":"2026-27/teams-detail.568f3750.json","trade":"2026-27/trade.21b5af44.json","movers":"2026-27/movers.4f6f650e.json"};
           if (!navigator.serviceWorker?.controller && (section !== "players" || season === "2026-27")) {
             startFiles(forPage(hints));
           }

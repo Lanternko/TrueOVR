@@ -129,7 +129,7 @@
             if (section === "games") return [files.gamesToday, files.teamsSummary];
             return section === "teams" && id ? [files.teamsSummary, files.teamsDetail] : [files.teamsSummary];
           }
-          const hints = /* core-hints */{"playersIndex":"2026-27/players-index.184240b9.json"};
+          const hints = /* core-hints */{"playersIndex":"2026-27/players-index.034ef96e.json"};
           if (!navigator.serviceWorker?.controller && (section !== "players" || season === "2026-27")) {
             startFiles(forPage(hints));
           }

@@ -129,7 +129,7 @@
             if (section === "games") return [files.gamesToday, files.teamsSummary];
             return section === "teams" && id ? [files.teamsSummary, files.teamsDetail] : [files.teamsSummary];
           }
-          const hints = /* core-hints */{"teamsSummary":"2026-27/teams-summary.a8939490.json","teamsDetail":"2026-27/teams-detail.98f2e41f.json"};
+          const hints = /* core-hints */{"teamsSummary":"2026-27/teams-summary.597d7207.json","teamsDetail":"2026-27/teams-detail.568f3750.json"};
           if (!navigator.serviceWorker?.controller && (section !== "players" || season === "2026-27")) {
             startFiles(forPage(hints));
           }
