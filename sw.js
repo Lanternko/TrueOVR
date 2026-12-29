@@ -1,14 +1,16 @@
 // Built by the plugin in vite.config.ts, which fills in the version and file list.
-const SHELL = "shell-f8e9c70243";
+const SHELL = "shell-c574741e63";
 const DATA = "data-v1";
-const FILES = ["/","/trueovr.svg","/manifest.webmanifest","/assets/GamesPage-Bn6Pb_We.css","/assets/GamesPage-Ck7dZcO8.js","/assets/GlobalSearchSheet-95Oz9uGW.js","/assets/HomePage-BzL7A_Ze.js","/assets/HomePage-C7UZpIAJ.css","/assets/PlayerProfilePage-CWBTjmsg.css","/assets/PlayerProfilePage-lzZxqapT.js","/assets/PlayersPage-B590FrNg.js","/assets/PlayersPage-D5IpyGtP.css","/assets/TeamHubPage-Dq15SUiO.js","/assets/TeamHubPage-DuHAxDOG.css","/assets/TeamsPage-xfskhReg.js","/assets/TradePage-BxJ3P8u0.css","/assets/TradePage-Cimfm6KU.js","/assets/index-BuneurbD.js","/assets/index-DNIiYziJ.css","/assets/index-KvfdJ7bW.js","/assets/lists-vdVI9SZy.css","/assets/players-B8YMrQfq.js","/assets/players-DB5UPgZ4.css","/assets/teamOutlook-qJmbk5RV.js","/assets/worker-CJxEG0jo.js","/fonts/barlow-500.woff2","/fonts/barlow-600.woff2","/fonts/barlow-700.woff2","/fonts/barlow-condensed-700.woff2","/fonts/inter-OFL.txt","/fonts/inter-ui.woff2","/fonts/licenses.txt","/fonts/noto-tc-ui.woff2","/fonts/notosanstc-OFL.txt","/fonts/righteous-400.woff2"];
+const FILES = ["/","/trueovr.svg","/manifest.webmanifest","/assets/GamesPage-Bn6Pb_We.css","/assets/GamesPage-DM-VM_j4.js","/assets/GlobalSearchSheet-dV3FyznR.js","/assets/PlayerProfilePage-CWBTjmsg.css","/assets/PlayerProfilePage-DW6D-Jzt.js","/assets/PlayersPage-1wOG20BX.js","/assets/PlayersPage-D5IpyGtP.css","/assets/TeamHubPage-B0NX6wnI.js","/assets/TeamHubPage-DuHAxDOG.css","/assets/TeamsPage-CrTfOnPB.js","/assets/TradePage-BxJ3P8u0.css","/assets/TradePage-CL_kjuiI.js","/assets/index-BzLfCD_e.css","/assets/index-wvlpjPmV.js","/assets/lists-vdVI9SZy.css","/assets/players-D6erZvj5.js","/assets/players-DB5UPgZ4.css","/assets/worker-CJxEG0jo.js","/fonts/barlow-500.woff2","/fonts/barlow-600.woff2","/fonts/barlow-700.woff2","/fonts/barlow-condensed-700.woff2","/fonts/inter-OFL.txt","/fonts/inter-ui.woff2","/fonts/licenses.txt","/fonts/noto-tc-ui.woff2","/fonts/notosanstc-OFL.txt","/fonts/righteous-400.woff2"];
 const TIMEOUT = 5000;
 
 self.addEventListener("install", (e) =>
   e.waitUntil(
     caches
       .open(SHELL)
-      .then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))),
+      .then((c) => c.addAll(FILES.map((f) => new Request(f, {
+        cache: f.startsWith("/assets/") ? "default" : "reload",
+      })))),
   ),
 );
 // No skipWaiting: an open page keeps the shell it started with.
@@ -22,28 +24,43 @@ self.addEventListener("activate", (e) =>
   ),
 );
 
-const isManifest = (p) => /^\/data\/manifest-[a-z]+\.json$/.test(p);
+const isManifest = (p) => /^\/data\/manifest-[a-z0-9-]+\.json$/.test(p);
 const isHashed = (p) =>
   /^\/data\/.+\.[0-9a-f]{8}\.json$/.test(p) ||
   /^\/players\/.+-[0-9a-f]{10}\.webp$/.test(p);
 // The same file across daily updates, whatever its content hash.
 const stem = (p) => p.replace(/[.-][0-9a-f]{8,10}(\.\w+)$/, "$1");
 
+// One scan per worker lifetime, shared by concurrent portrait/JSON requests.
+let byStem;
+function index(cache) {
+  return byStem ??= cache.keys().then(keys => {
+    const paths = new Map();
+    for (const req of keys) {
+      const path = new URL(req.url).pathname;
+      if (isHashed(path)) paths.set(stem(path), path);
+    }
+    return paths;
+  }).catch(err => {
+    byStem = undefined;
+    throw err;
+  });
+}
 async function put(path, res) {
   try {
     const cache = await caches.open(DATA);
+    const paths = isHashed(path) ? await index(cache) : null;
     await cache.put(path, res);
-    if (!isHashed(path)) return;
-    for (const { url } of await cache.keys()) {
-      const old = new URL(url).pathname;
-      if (old !== path && stem(old) === stem(path)) await cache.delete(url);
-    }
+    if (!paths) return;
+    const key = stem(path), old = paths.get(key);
+    paths.set(key, path);
+    if (old && old !== path) await cache.delete(old);
   } catch {} // storage full: the page still works online
 }
 async function previous(path) {
   const cache = await caches.open(DATA);
-  for (const req of await cache.keys())
-    if (stem(new URL(req.url).pathname) === stem(path)) return cache.match(req);
+  const old = (await index(cache)).get(stem(path));
+  if (old) return cache.match(old);
 }
 // Fresh when the network answers in time, otherwise the saved copy.
 async function networkFirst(e, saved) {
@@ -75,13 +92,17 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
   const path = url.pathname;
-  if (e.request.mode === "navigate")
+  if (e.request.mode === "navigate" && /^\/(?:(?:games|teams|players|trade|rank)(?:\/[^.]*)?)?$/.test(path))
+    // Keep the document and its JS in the same installed release. Registration
+    // checks for a new worker while the current shell is already usable.
+    e.respondWith(caches.match("/", { cacheName: SHELL }).then(r => r || fetch(e.request)));
+  else if (e.request.mode === "navigate")
     e.respondWith(networkFirst(e, () => caches.match("/")));
   else if (isManifest(path))
     e.respondWith(networkFirst(e, () => caches.match(path)));
   else if (isHashed(path)) e.respondWith(hashed(e, path));
   else if (FILES.includes(path))
-    e.respondWith(caches.match(path).then((r) => r || fetch(e.request)));
+    e.respondWith(caches.match(path, { cacheName: SHELL }).then((r) => r || fetch(e.request)));
 });
 
 self.addEventListener("message", (e) => {

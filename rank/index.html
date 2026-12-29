@@ -25,6 +25,41 @@
           try { localStorage.setItem("trueovr.theme", theme); } catch {}
           sync();
         });
+        // Start the route's first request before React and its route chunks arrive.
+        const section = location.pathname.split("/")[1];
+        const query = new URLSearchParams(location.search);
+        const stats = query.get("view") === "stats";
+        const names = !section ? ["home"] : section === "games" ||
+          (section === "players" && (stats || location.pathname.split("/")[2])) ? ["core", "games"] : ["core"];
+        if (section === "players" && stats && !query.has("group") && !location.pathname.split("/")[2]) {
+          names.push("averages-" + (query.get("season") === "2025-26" ? "2025-26" : "2026-27"));
+        }
+        window.earlyData = new Map(names.map(name => {
+          const url = "/data/manifest-" + name + ".json";
+          return [url, fetch(url, {cache:"no-cache"}).catch(() => null)];
+        }));
+        // Resolve the first visible rows while the route module is still loading.
+        function preload(name, select) {
+          const manifest = "/data/manifest-" + name + ".json";
+          window.earlyData.get(manifest)?.then(async response => {
+            if (!response?.ok || document.hidden || !window.earlyData.has(manifest)) return;
+            const doc = await response.clone().json();
+            if (doc.schemaVersion !== 2 || !window.earlyData.has(manifest)) return;
+            for (const path of select(doc)) {
+              if (!path || !/^[\w./-]+\.[0-9a-f]{8}\.json$/.test(path) || path.includes("..")) continue;
+              const url = "/data/" + path;
+              if (!window.earlyData.has(url))
+                window.earlyData.set(url, fetch(url).catch(() => null));
+            }
+          }).catch(() => {});
+        }
+        if (section === "players" || section === "teams" || section === "games") {
+          preload("core", doc => {
+            const files = doc.seasons[query.get("season") || doc.defaultSeason].files;
+            return section === "players" ? [files.playersIndex] : [files.teamsSummary];
+          });
+          if (section === "games") preload("games", doc => [doc.files.gamesToday]);
+        }
       })();
     </script>
     <link rel="icon" type="image/svg+xml" href="/trueovr.svg" />
@@ -39,8 +74,8 @@
     <meta property="og:description" content="查看 NBA 賽程、球員能力與球隊戰力，模擬球員交易。" />
     <meta property="og:url" content="https://trueovr.com/" />
     <title>TrueOVR</title>
-    <script type="module" crossorigin src="/assets/index-BuneurbD.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-DNIiYziJ.css">
+    <script type="module" crossorigin src="/assets/index-wvlpjPmV.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-BzLfCD_e.css">
   </head>
   <body>
     <div id="root"></div>
