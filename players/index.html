@@ -26,39 +26,91 @@
           sync();
         });
         // Start the route's first request before React and its route chunks arrive.
-        const section = location.pathname.split("/")[1];
-        const query = new URLSearchParams(location.search);
-        const stats = query.get("view") === "stats";
+        let pending = new URLSearchParams(location.search).get("spa");
+        try { pending = sessionStorage.getItem("bbac.spa") || pending; } catch {}
+        const target = new URL(/^\/(?![\/\\])/.test(pending) ? pending : location.href, location.origin);
+        const [, path, id] = target.pathname.split("/");
+        const section = ({"#team":"teams", "#rank":"teams", "#games":"games", "#trade":"trade"})[target.hash]
+          || (({rank:"teams", stats:"players", "teams.html":"teams", "2025-26.html":"players", scout:""})[path] ?? path);
+        const query = target.searchParams;
+        const stats = path === "stats" || query.get("view") === "stats";
+        const season = path === "2025-26.html" || query.get("season") === "2025-26" ? "2025-26" : "2026-27";
+        const pages = {"PlayerProfilePage":["assets/PlayerProfilePage-6LVPbGDC.js","assets/players-CGj92G7n.js","assets/players-DB5UPgZ4.css","assets/PlayerProfilePage-CWBTjmsg.css"],"TeamHubPage":["assets/TeamHubPage-Us6oyarX.js","assets/TeamHubPage-DuHAxDOG.css"],"GamesPage":["assets/GamesPage-DfFkHz5m.js","assets/GamesPage-Bn6Pb_We.css"],"PlayersPage":["assets/PlayersPage-BAhojIdq.js","assets/players-CGj92G7n.js","assets/players-DB5UPgZ4.css","assets/PlayersPage-D5IpyGtP.css","assets/lists-vdVI9SZy.css"],"TeamsPage":["assets/TeamsPage-DQH7SZSs.js","assets/lists-vdVI9SZy.css"],"TradePage":["assets/TradePage-GrP-6gCz.js","assets/TradePage-BxJ3P8u0.css"]};
+        const pageFor = (section, id) => ({
+          players: id ? "PlayerProfilePage" : "PlayersPage",
+          teams: id ? "TeamHubPage" : "TeamsPage",
+          games: "GamesPage", trade: "TradePage",
+        })[section];
+        const page = pageFor(section, id);
+        const hinted = new Set();
+        window.preloadPage = (section, id) => {
+          for (const file of pages[pageFor(section, id)] || []) {
+            if (hinted.has(file)) continue;
+            hinted.add(file);
+            const link = document.createElement("link");
+            // Let Vite apply route CSS after the shared stylesheet as usual.
+            link.rel = file.endsWith(".css") ? "preload" : "modulepreload";
+            if (link.rel === "preload") link.as = "style";
+            link.crossOrigin = "";
+            link.href = "/" + file;
+            document.head.append(link);
+          }
+        };
+        window.preloadPage(section, id);
         const names = !section ? ["home"] : section === "games" ||
-          (section === "players" && (stats || location.pathname.split("/")[2])) ? ["core", "games"] : ["core"];
-        if (section === "players" && stats && !query.has("group") && !location.pathname.split("/")[2]) {
-          names.push("averages-" + (query.get("season") === "2025-26" ? "2025-26" : "2026-27"));
-        }
+          (section === "players" && (stats || id)) ? ["core", "games"] : ["core"];
+        if (section === "players" && stats && !query.has("group") && !id)
+          names.push("averages-" + season);
+        // Reopen a previously visited page while its normal network check runs.
+        // Only the first read may use this shortcut. Trade edits need a stable
+        // roster and Home already has a time-limited, synchronous snapshot.
+        window.freshData = new Map();
         window.earlyData = new Map(names.map(name => {
           const url = "/data/manifest-" + name + ".json";
-          return [url, fetch(url, {cache:"no-cache"}).catch(() => null)];
+          const fresh = fetch(url, {cache:"no-cache"}).catch(() => null);
+          if (!section || section === "trade" || !navigator.serviceWorker?.controller || !window.caches)
+            return [url, fresh];
+          const saved = caches.match(url, {cacheName:"data-v1"}).catch(() => null);
+          return [url, Promise.race([fresh.then(() => null), saved]).then(snapshot => {
+            if (!snapshot?.ok) return fresh;
+            window.freshData.set(url, fresh);
+            return snapshot;
+          })];
         }));
-        // Resolve the first visible rows while the route module is still loading.
+        // File hints can save a network round trip on a cold start. Match
+        // strictly by the complete URL, even across a concurrent release.
+        function startFiles(paths) {
+          for (const path of paths) {
+            if (!path || !/^[\w./-]+\.[0-9a-f]{8}\.json$/.test(path) || path.includes("..")) continue;
+            const url = "/data/" + path;
+            if (!window.earlyData.has(url))
+              window.earlyData.set(url, fetch(url).catch(() => null));
+          }
+        }
         function preload(name, select) {
           const manifest = "/data/manifest-" + name + ".json";
           window.earlyData.get(manifest)?.then(async response => {
             if (!response?.ok || document.hidden || !window.earlyData.has(manifest)) return;
             const doc = await response.clone().json();
             if (doc.schemaVersion !== 2 || !window.earlyData.has(manifest)) return;
-            for (const path of select(doc)) {
-              if (!path || !/^[\w./-]+\.[0-9a-f]{8}\.json$/.test(path) || path.includes("..")) continue;
-              const url = "/data/" + path;
-              if (!window.earlyData.has(url))
-                window.earlyData.set(url, fetch(url).catch(() => null));
-            }
+            startFiles(select(doc));
           }).catch(() => {});
         }
-        if (section === "players" || section === "teams" || section === "games") {
-          preload("core", doc => {
-            const files = doc.seasons[query.get("season") || doc.defaultSeason].files;
-            return section === "players" ? [files.playersIndex] : [files.teamsSummary];
-          });
+        if (page) {
+          function forPage(files) {
+            if (section === "players") {
+              if (stats || id) return [files.playersIndex];
+              return [files.playersIndex, query.get("view") === "movers" ? files.movers : files.playersAttrs];
+            }
+            if (section === "trade") return [files.trade, files.teamsSummary];
+            return section === "teams" && id ? [files.teamsSummary, files.teamsDetail] : [files.teamsSummary];
+          }
+          const hints = /* core-hints */{"playersIndex":"2026-27/players-index.184240b9.json","playersAttrs":"2026-27/players-attrs.882a3324.json","teamsSummary":"2026-27/teams-summary.a8939490.json","teamsDetail":"2026-27/teams-detail.98f2e41f.json","trade":"2026-27/trade.23127651.json","movers":"2026-27/movers.7ebeccbd.json"};
+          if (!navigator.serviceWorker?.controller && (section !== "players" || season === "2026-27"))
+            startFiles(forPage(hints));
+          preload("core", doc => forPage(doc.seasons[section === "players" ? season : doc.defaultSeason].files));
           if (section === "games") preload("games", doc => [doc.files.gamesToday]);
+          if (section === "players" && id) preload("games", doc => season === doc.season ? [doc.files.playerHashMap] : []);
         }
       })();
     </script>
@@ -74,7 +126,8 @@
     <meta property="og:description" content="查看 NBA 賽程、球員能力與球隊戰力，模擬球員交易。" />
     <meta property="og:url" content="https://trueovr.com/" />
     <title>TrueOVR</title>
-    <script type="module" crossorigin src="/assets/index-wvlpjPmV.js"></script>
+    <script type="module" crossorigin src="/assets/index-DERndPOb.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/react-YPNf33Uv.js">
     <link rel="stylesheet" crossorigin href="/assets/index-BzLfCD_e.css">
   </head>
   <body>

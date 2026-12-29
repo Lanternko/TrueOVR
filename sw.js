@@ -1,7 +1,7 @@
 // Built by the plugin in vite.config.ts, which fills in the version and file list.
-const SHELL = "shell-c574741e63";
+const SHELL = "shell-afa4170cfa";
 const DATA = "data-v1";
-const FILES = ["/","/trueovr.svg","/manifest.webmanifest","/assets/GamesPage-Bn6Pb_We.css","/assets/GamesPage-DM-VM_j4.js","/assets/GlobalSearchSheet-dV3FyznR.js","/assets/PlayerProfilePage-CWBTjmsg.css","/assets/PlayerProfilePage-DW6D-Jzt.js","/assets/PlayersPage-1wOG20BX.js","/assets/PlayersPage-D5IpyGtP.css","/assets/TeamHubPage-B0NX6wnI.js","/assets/TeamHubPage-DuHAxDOG.css","/assets/TeamsPage-CrTfOnPB.js","/assets/TradePage-BxJ3P8u0.css","/assets/TradePage-CL_kjuiI.js","/assets/index-BzLfCD_e.css","/assets/index-wvlpjPmV.js","/assets/lists-vdVI9SZy.css","/assets/players-D6erZvj5.js","/assets/players-DB5UPgZ4.css","/assets/worker-CJxEG0jo.js","/fonts/barlow-500.woff2","/fonts/barlow-600.woff2","/fonts/barlow-700.woff2","/fonts/barlow-condensed-700.woff2","/fonts/inter-OFL.txt","/fonts/inter-ui.woff2","/fonts/licenses.txt","/fonts/noto-tc-ui.woff2","/fonts/notosanstc-OFL.txt","/fonts/righteous-400.woff2"];
+const FILES = ["/","/trueovr.svg","/manifest.webmanifest","/assets/GamesPage-Bn6Pb_We.css","/assets/GamesPage-DfFkHz5m.js","/assets/GlobalSearchSheet-DL0rxFz6.js","/assets/PlayerProfilePage-6LVPbGDC.js","/assets/PlayerProfilePage-CWBTjmsg.css","/assets/PlayersPage-BAhojIdq.js","/assets/PlayersPage-D5IpyGtP.css","/assets/TeamHubPage-DuHAxDOG.css","/assets/TeamHubPage-Us6oyarX.js","/assets/TeamsPage-DQH7SZSs.js","/assets/TradePage-BxJ3P8u0.css","/assets/TradePage-GrP-6gCz.js","/assets/index-BzLfCD_e.css","/assets/index-DERndPOb.js","/assets/lists-vdVI9SZy.css","/assets/players-CGj92G7n.js","/assets/players-DB5UPgZ4.css","/assets/react-YPNf33Uv.js","/assets/worker-CJxEG0jo.js","/fonts/barlow-500.woff2","/fonts/barlow-600.woff2","/fonts/barlow-700.woff2","/fonts/barlow-condensed-700.woff2","/fonts/inter-OFL.txt","/fonts/inter-ui.woff2","/fonts/licenses.txt","/fonts/noto-tc-ui.woff2","/fonts/notosanstc-OFL.txt","/fonts/righteous-400.woff2"];
 const TIMEOUT = 5000;
 
 self.addEventListener("install", (e) =>
@@ -92,7 +92,7 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
   const path = url.pathname;
-  if (e.request.mode === "navigate" && /^\/(?:(?:games|teams|players|trade|rank)(?:\/[^.]*)?)?$/.test(path))
+  if (e.request.mode === "navigate" && /^\/(?:(?:games|teams|players|trade|rank|stats)(?:\/[^.]*)?)?$/.test(path))
     // Keep the document and its JS in the same installed release. Registration
     // checks for a new worker while the current shell is already usable.
     e.respondWith(caches.match("/", { cacheName: SHELL }).then(r => r || fetch(e.request)));
